@@ -5,12 +5,10 @@ Status on 29. 12. 2026: **phases 1–4 and 7–9 are built; 5, 6 and 10 are not.
 
 ## Where to continue
 
-- **Next:** phase 5 (Bingo), then 6 (see Order). Phases 8 and 9 are on `004-bookshelf`.
-- **Branch:** phases 2–4 are in commit `0709532` (release 0.3.0) on
-  `002-books-diary-badges`, **not merged into `main`**. Start new work from that branch,
-  or merge it first. Phase 1 is in `main`.
-- **Tests:** 392 passed (`.venv/bin/pytest -q`). The app was not tried in a browser for
-  this status check.
+- **Next:** phase 5 (Bingo), then 6 (see Order).
+- **Branch:** everything built so far is in `main`. Start new work from `main`.
+- **Tests:** 405 passed (`.venv/bin/pytest -q`). Phases 8 and 9 were checked in a browser
+  (`sk` and `en`, 360 px); reduced motion and Docker were not.
 - **Still open from phases 1–4:** the final hands-on check, task T030 in
   `specs/001-slovak-english-language/tasks.md` and T043 in
   `specs/002-books-diary-badges/tasks.md` (quickstart scenarios, `sk` and `en`, 360 px,
@@ -39,11 +37,11 @@ Quizzes are a bonus, drafted by a local model.
 | # | Phase | Status | Why here |
 |---|---|---|---|
 | 1 | Slovak and English | done, in `main` | Most important; later screens are then written in Slovak from the start |
-| 2 | Add book by link | done, on branch | Diary and bingo need good book data |
-| 3 | Diary and notes | done, on branch | Main new feature for the child |
-| 4 | Badges | done, on branch (38 badges) | Uses diary data |
-| 8 | Bookshelf | done, on branch | Uses the covers from phase 2 |
-| 9 | Shelf decorations | done, on branch | Badges unlock them |
+| 2 | Add book by link | done, in `main` | Diary and bingo need good book data |
+| 3 | Diary and notes | done, in `main` | Main new feature for the child |
+| 4 | Badges | done, in `main` (38 badges) | Uses diary data |
+| 8 | Bookshelf | done, in `main` | Uses the covers from phase 2 |
+| 9 | Shelf decorations | done, in `main` | Badges unlock them |
 | 5 | Bingo | not started | Uses book data and finished books |
 | 6 | Quizzes per book | not started | Least important; needs an experiment first |
 | 7 | Parent lock | done | Small and independent; can be done at any time |
@@ -75,7 +73,7 @@ diacritics render in the bundled fonts.
 
 ## 2. Parent adds a book by link
 
-**Status: Done (not in `main`).**
+**Status: Done.**
 
 Example: `https://www.databazeknih.cz/prehled-knihy/zvireci-agenti-novi-kamaradi-462723`
 
@@ -155,7 +153,7 @@ Other sites or a library catalogue can be added later the same way.
 
 ## 3. Čitateľský denník and notes
 
-**Status: Done (not in `main`).**
+**Status: Done.**
 
 Modelled on [Čtenda](https://ctenda.cz) (emoji rating, difficulty, favourite
 character, best moment, shelf for parent and school) and the age guide you pasted.
@@ -191,7 +189,7 @@ Note: there are no child logins, so anyone using the app can open a sibling's di
 
 ## 4. New badges
 
-**Status: Done (not in `main`): 38 badges. The two bingo badges belong to phase 5.**
+**Status: Done: 38 badges. The two bingo badges belong to phase 5.**
 
 Today there are 7: first finish, 3 books, 10 books, 100 points, a book this week, a 100%
 quiz and reaching the goal. These add 40. Names are suggestions; each gets an English one.
@@ -393,7 +391,7 @@ Done when: after "Lock", `/parent` asks for the PIN again, and a sixth guess is 
 
 ## 8. Bookshelf of read books
 
-**Status: Done (not in `main`).**
+**Status: Done.**
 
 The child's finished books are shown as covers standing on wooden shelves, replacing
 today's "Books you finished" list.
@@ -427,7 +425,7 @@ Done when: a finished book appears on the shelf, and clicking it opens its detai
 
 ## 9. Shelf decorations
 
-**Status: Done (not in `main`). The trophy comes with phase 5.**
+**Status: Done. The trophy comes with phase 5.**
 
 Earning badges unlocks things to put on the bookshelf, in the spirit of the Gleamry
 screenshot: a globe, plants and books standing spine-out between the covers.
