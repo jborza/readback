@@ -1,35 +1,35 @@
 {% extends "base.html" %}
-{% block title %}Books · Readback{% endblock %}
+{% block title %}{{ t("Books") }} · Readback{% endblock %}
 {% block content %}
-<p class="crumbs"><a href="{{ url_for('parent_index') }}">Parent area</a> / Books</p>
+<p class="crumbs"><a href="{{ url_for('parent_index') }}">{{ t("Parent area") }}</a> / {{ t("Books") }}</p>
 
 <div class="page-head">
   <div>
-    <h1>Books</h1>
-    <p class="lede">Import the family's book list, then generate a draft quiz for a title when a reader is ready for it.</p>
+    <h1>{{ t("Books") }}</h1>
+    <p class="lede">{{ t("Import the family's book list, then generate a draft quiz for a title when a reader is ready for it.") }}</p>
   </div>
 </div>
 
-<h2>Import a CSV</h2>
+<h2>{{ t("Import a CSV") }}</h2>
 <form method="post" action="{{ url_for('parent_books_import') }}" enctype="multipart/form-data" class="inline-form import-form">
-  <label for="csv-file">CSV file</label>
+  <label for="csv-file">{{ t("CSV file") }}</label>
   <input id="csv-file" type="file" name="csv" accept=".csv,text/csv" required>
-  <button type="submit">Import books</button>
+  <button type="submit">{{ t("Import books") }}</button>
 </form>
-<p class="hint file-hint"><span class="pick-empty">No file chosen yet.</span><span class="pick-ready">File ready — click Import books.</span><br>
-  Columns: title, author, isbn, points, grade_level, notes. Title is required.</p>
+<p class="hint file-hint"><span class="pick-empty">{{ t("No file chosen yet.") }}</span><span class="pick-ready">{{ t("File ready — click Import books.") }}</span><br>
+  {{ t('Columns: {columns}. Title is required.', columns='title, author, isbn, points, grade_level, notes') }}</p>
 
 <div class="section-head">
-  <h2>Book list</h2>
-  {% if books %}<p class="hint">{{ books|length }} title{{ 's' if books|length != 1 else '' }}.</p>{% endif %}
+  <h2>{{ t("Book list") }}</h2>
+  {% if books %}<p class="hint">{{ books|length }} {{ tn('title', 'titles', books|length) }}.</p>{% endif %}
 </div>
 {% if books %}
   {% if default_questions %}
     <div class="table-toolbar">
       <p class="default-questions">
-        <span class="dq-label">Default</span>
+        <span class="dq-label">{{ t("Default") }}</span>
         <strong class="dq-value">{{ default_questions }}</strong>
-        <span class="dq-text">questions per quiz. Change a row's number to generate a different length.</span>
+        <span class="dq-text">{{ t("questions per quiz. Change a row's number to generate a different length.") }}</span>
       </p>
     </div>
   {% endif %}
@@ -37,16 +37,16 @@
     <table class="list books-table">
       <thead>
         <tr>
-          <th scope="col">Title</th>
-          <th scope="col">Author</th>
+          <th scope="col">{{ t("Title") }}</th>
+          <th scope="col">{{ t("Author") }}</th>
           <th scope="col">ISBN</th>
-          <th scope="col" class="num">Points</th>
-          <th scope="col">Grade</th>
+          <th scope="col" class="num">{{ t("Points") }}</th>
+          <th scope="col">{{ t("Grade") }}</th>
           <th scope="col">AR</th>
-          <th scope="col">Latest quiz</th>
-          <th scope="col">Sticker</th>
-          <th scope="col" class="action-col">Questions</th>
-          <th scope="col" class="action-col"><span class="sr-only">Remove</span></th>
+          <th scope="col">{{ t("Latest quiz") }}</th>
+          <th scope="col">{{ t("Sticker") }}</th>
+          <th scope="col" class="action-col">{{ t("Questions") }}</th>
+          <th scope="col" class="action-col"><span class="sr-only">{{ t("Remove") }}</span></th>
         </tr>
       </thead>
       <tbody>
@@ -55,51 +55,51 @@
             <td class="wrap">{{ book.title }}</td>
             <td>{{ book.author }}</td>
             <td class="meta">{{ book.isbn or "" }}</td>
-            <td class="num">{{ "%.2f"|format(book.points) }}</td>
+            <td class="num">{{ ("%.2f"|format(book.points))|num }}</td>
             <td>{{ book.grade_level }}</td>
             <td class="meta ar-cell">
-              {% if book.quiz_no %}<span class="ar-quiz">Quiz {{ book.quiz_no }}</span>{% endif %}
-              {% if book.book_level %}<span class="ar-level">BL {{ book.book_level }}</span>{% endif %}
+              {% if book.quiz_no %}<span class="ar-quiz">{{ t('Quiz {n}', n=book.quiz_no) }}</span>{% endif %}
+              {% if book.book_level %}<span class="ar-level">BL {{ book.book_level|num }}</span>{% endif %}
               {% if book.interest_level %}<span class="ar-interest">{{ book.interest_level }}</span>{% endif %}
               {% if not book.quiz_no and not book.book_level %}—{% endif %}
             </td>
             <td>
               {% set status = latest.get(book.id) %}
               {% if status == "approved" %}
-                <span class="badge badge-pass">Approved</span>
+                <span class="badge badge-pass">{{ t("Approved") }}</span>
               {% elif status == "draft" %}
-                <span class="badge badge-draft">Draft</span>
+                <span class="badge badge-draft">{{ t("Draft") }}</span>
               {% elif status %}
-                <span class="badge badge-neutral">{{ status|capitalize }}</span>
+                <span class="badge badge-neutral">{{ t(status|capitalize) }}</span>
               {% else %}
-                <span class="badge badge-none">Not generated</span>
+                <span class="badge badge-none">{{ t("Not generated") }}</span>
               {% endif %}
             </td>
             <td class="action-col">
               <form method="post" action="{{ url_for('parent_books_generate', book_id=book.id) }}" class="inline-form generate-form">
-                <label class="sr-only" for="questions-{{ book.id }}">Questions for {{ book.title }}</label>
+                <label class="sr-only" for="questions-{{ book.id }}">{{ t('Questions for {title}', title=book.title) }}</label>
                 <input id="questions-{{ book.id }}" type="number" name="num_questions" value="{{ default_questions }}" min="1" max="20">
-                <button type="submit" class="secondary">Generate</button>
+                <button type="submit" class="secondary">{{ t("Generate") }}</button>
               </form>
             </td>
             <td class="sticker-cell">
               <form method="post" action="{{ url_for('parent_books_sticker', book_id=book.id) }}" class="inline-form sticker-form">
-                <label class="sr-only" for="sticker-{{ book.id }}">Sticker for {{ book.title }}</label>
+                <label class="sr-only" for="sticker-{{ book.id }}">{{ t('Sticker for {title}', title=book.title) }}</label>
                 <select id="sticker-{{ book.id }}" name="sticker">
                   <option value="">—</option>
                   {% for emoji, label in sticker_catalog %}
-                    <option value="{{ emoji }}"{% if stickers[book.id]['custom'] and stickers[book.id]['emoji'] == emoji %} selected{% endif %}>{{ emoji }} {{ label }}</option>
+                    <option value="{{ emoji }}"{% if stickers[book.id]['custom'] and stickers[book.id]['emoji'] == emoji %} selected{% endif %}>{{ emoji }} {{ t(label) }}</option>
                   {% endfor %}
                 </select>
-                <button type="submit" class="secondary small">Save</button>
+                <button type="submit" class="secondary small">{{ t("Save") }}</button>
               </form>
             </td>
             <td class="action-col">
               <details class="danger-zone">
-                <summary>Remove</summary>
+                <summary>{{ t("Remove") }}</summary>
                 <form method="post" action="{{ url_for('parent_books_delete', book_id=book.id) }}" class="inline-form">
-                  <label class="confirm-label"><input type="checkbox" name="confirm" value="yes" required> Remove this book and its history</label>
-                  <button type="submit" class="secondary small">Remove</button>
+                  <label class="confirm-label"><input type="checkbox" name="confirm" value="yes" required> {{ t("Remove this book and its history") }}</label>
+                  <button type="submit" class="secondary small">{{ t("Remove") }}</button>
                 </form>
               </details>
             </td>
@@ -109,6 +109,6 @@
     </table>
   </div>
 {% else %}
-  <p class="empty">No books yet. Import a CSV above.</p>
+  <p class="empty">{{ t("No books yet. Import a CSV above.") }}</p>
 {% endif %}
 {% endblock %}

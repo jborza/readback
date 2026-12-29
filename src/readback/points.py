@@ -11,6 +11,7 @@ from __future__ import annotations
 import sqlite3
 
 from .db import transaction
+from .i18n import t
 from .models import AttemptResult, ReaderSummary, utc_now
 
 
@@ -45,15 +46,15 @@ def start_attempt(conn: sqlite3.Connection, quiz_id: int, reader_id: int) -> int
         "SELECT id, status, book_id FROM quizzes WHERE id = ?", (quiz_id,)
     ).fetchone()
     if quiz is None:
-        raise ValueError(f"quiz {quiz_id} not found")
+        raise ValueError(t("quiz {id} not found", id=quiz_id))
     if quiz["status"] != "approved":
-        raise ValueError(f"quiz {quiz_id} is not approved")
+        raise ValueError(t("quiz {id} is not approved", id=quiz_id))
 
     reader = conn.execute(
         "SELECT id FROM readers WHERE id = ?", (reader_id,)
     ).fetchone()
     if reader is None:
-        raise ValueError(f"reader {reader_id} not found")
+        raise ValueError(t("reader {id} not found", id=reader_id))
 
     total = conn.execute(
         "SELECT COUNT(*) AS n FROM questions WHERE quiz_id = ?", (quiz_id,)
@@ -130,7 +131,7 @@ def submit_attempt(
         "SELECT * FROM attempts WHERE id = ?", (attempt_id,)
     ).fetchone()
     if attempt is None:
-        raise ValueError(f"attempt {attempt_id} not found")
+        raise ValueError(t("attempt {id} not found", id=attempt_id))
     if attempt["submitted_at"] is not None:
         return _existing_result(conn, attempt)
 
@@ -138,7 +139,7 @@ def submit_attempt(
         "SELECT id, book_id FROM quizzes WHERE id = ?", (attempt["quiz_id"],)
     ).fetchone()
     if quiz is None:
-        raise ValueError(f"quiz {attempt['quiz_id']} not found")
+        raise ValueError(t("quiz {id} not found", id=attempt["quiz_id"]))
 
     questions = conn.execute(
         "SELECT id, answer_index FROM questions WHERE quiz_id = ? "
@@ -226,12 +227,12 @@ def log_manual_read(
         "SELECT id FROM readers WHERE id = ?", (reader_id,)
     ).fetchone()
     if reader is None:
-        raise ValueError(f"reader {reader_id} not found")
+        raise ValueError(t("reader {id} not found", id=reader_id))
     book = conn.execute(
         "SELECT id, title, points FROM books WHERE id = ?", (book_id,)
     ).fetchone()
     if book is None:
-        raise ValueError(f"book {book_id} not found")
+        raise ValueError(t("book {id} not found", id=book_id))
 
     already = conn.execute(
         "SELECT id FROM points_ledger WHERE reader_id = ? AND book_id = ?",
@@ -239,7 +240,7 @@ def log_manual_read(
     ).fetchone()
     if already is not None:
         raise ValueError(
-            f"points for {book['title']} were already earned by this reader"
+            t("points for {title} were already earned by this reader", title=book["title"])
         )
 
     stamp = utc_now()
@@ -283,7 +284,7 @@ def reader_summary(conn: sqlite3.Connection, reader_id: int) -> ReaderSummary:
         "SELECT id, name FROM readers WHERE id = ?", (reader_id,)
     ).fetchone()
     if reader is None:
-        raise ValueError(f"reader {reader_id} not found")
+        raise ValueError(t("reader {id} not found", id=reader_id))
 
     books_passed = conn.execute(
         "SELECT COUNT(*) AS n FROM points_ledger WHERE reader_id = ?",

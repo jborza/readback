@@ -1,32 +1,32 @@
 {% extends "base.html" %}
-{% block title %}Readers · Readback{% endblock %}
+{% block title %}{{ t("Readers") }} · Readback{% endblock %}
 {% block content %}
 <section class="nook-hero">
   <div>
-    <h1>Who's reading today?</h1>
-    <p class="lede">Pick your name, choose a book, and put a story on your shelf.</p>
+    <h1>{{ t("Who's reading today?") }}</h1>
+    <p class="lede">{{ t("Pick your name, choose a book, and put a story on your shelf.") }}</p>
     {% if summaries %}
       <ul class="ribbon">
-        <li><strong>{{ summaries|length }}</strong> readers</li>
-        <li><strong>{{ summaries|sum(attribute='books_passed') }}</strong> books finished</li>
-        <li><strong>{{ summaries|sum(attribute='points_total')|points }}</strong> points</li>
+        <li><strong>{{ summaries|length }}</strong> {{ tn('reader', 'readers', summaries|length) }}</li>
+        <li><strong>{{ summaries|sum(attribute='books_passed') }}</strong> {{ tn('book finished', 'books finished', summaries|sum(attribute='books_passed')) }}</li>
+        <li><strong>{{ summaries|sum(attribute='points_total')|points }}</strong> {{ tn('point', 'points', summaries|sum(attribute='points_total')) }}</li>
       </ul>
     {% else %}
       <p class="empty empty-inline">
-        <span>No readers yet. A grown-up can add the first name.</span>
-        <a class="button" href="{{ url_for('parent_index') }}">Add a reader</a>
+        <span>{{ t("No readers yet. A grown-up can add the first name.") }}</span>
+        <a class="button" href="{{ url_for('parent_index') }}">{{ t("Add a reader") }}</a>
       </p>
     {% endif %}
   </div>
   <div class="hero-art">
-    <img src="{{ url_for('static', filename='nib.svg') }}" alt="Nib the bookworm waving from an open book">
+    <img src="{{ url_for('static', filename='nib.svg') }}" alt="{{ t('Nib the bookworm waving from an open book') }}">
   </div>
 </section>
 
 {% if summaries %}
   <div class="section-head">
-    <h2>Pick a reader</h2>
-    <p class="hint">Choose a reader to open their shelf.</p>
+    <h2>{{ t("Pick a reader") }}</h2>
+    <p class="hint">{{ t("Choose a reader to open their shelf.") }}</p>
   </div>
   <div class="reader-grid">
     {% for summary in summaries %}
@@ -37,11 +37,11 @@
         </div>
         <p class="sub">
           {% if summary.books_passed == 0 and summary.points_total == 0 %}
-            A brand-new shelf with room for a first book.
+            {{ t("A brand-new shelf with room for a first book.") }}
           {% else %}
-            <span class="stat"><strong>{{ summary.points_total|points }} pts</strong></span>
-            <span class="stat">{{ summary.books_passed }} book{{ 's' if summary.books_passed != 1 else '' }} finished</span>
-            <span class="stat">{{ summary.quiz_attempts }} quiz{{ 'zes' if summary.quiz_attempts != 1 else '' }} taken</span>
+            <span class="stat"><strong>{{ t('{points} pts', points=summary.points_total|points) }}</strong></span>
+            <span class="stat">{{ summary.books_passed }} {{ tn('book finished', 'books finished', summary.books_passed) }}</span>
+            <span class="stat">{{ summary.quiz_attempts }} {{ tn('quiz taken', 'quizzes taken', summary.quiz_attempts) }}</span>
           {% endif %}
         </p>
         <div class="card-foot">
@@ -49,7 +49,7 @@
             {% for i in range(summary.books_passed) %}<span></span>{% endfor %}
           </span>
           <span class="card-open">
-            Open shelf
+            {{ t("Open shelf") }}
             <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
           </span>
         </div>
@@ -59,8 +59,8 @@
 {% endif %}
 
 <div class="section-head">
-  <h2>Recently read</h2>
-  {% if attempts %}<p class="hint">The last few quizzes on every shelf.</p>{% endif %}
+  <h2>{{ t("Recently read") }}</h2>
+  {% if attempts %}<p class="hint">{{ t("The last few quizzes on every shelf.") }}</p>{% endif %}
 </div>
 {% if attempts %}
   <ul class="log">
@@ -73,15 +73,15 @@
         {% if attempt.kind == 'manual' %}
           <span class="log-book">
             <span class="book-title">{{ attempt.book_title }}</span>
-            <span class="meta">logged without a quiz</span>
+            <span class="meta">{{ t("logged without a quiz") }}</span>
           </span>
-          <span class="badge badge-pass">Logged</span>
+          <span class="badge badge-pass">{{ t("Logged") }}</span>
         {% else %}
           <span class="log-book">
             <a class="book-title" href="{{ url_for('attempt_result', attempt_id=attempt.attempt_id) }}">{{ attempt.book_title }}</a>
-            <span class="meta">{{ attempt.correct }} of {{ attempt.total }} right</span>
+            <span class="meta">{{ t('{correct} of {total} right', correct=attempt.correct, total=attempt.total) }}</span>
           </span>
-          <span class="badge {{ 'badge-pass' if attempt.passed else 'badge-fail' }}">{{ "Passed" if attempt.passed else "Try again" }}</span>
+          <span class="badge {{ 'badge-pass' if attempt.passed else 'badge-fail' }}">{{ t("Passed") if attempt.passed else t("Try again") }}</span>
         {% endif %}
         <span class="points-earned">{% if attempt.points_awarded %}+{{ attempt.points_awarded|points }}{% else %}0{% endif %}</span>
         <time class="when">{{ attempt.submitted_at|short_date }}</time>
@@ -89,6 +89,6 @@
     {% endfor %}
   </ul>
 {% else %}
-  <p class="empty">No quizzes taken yet. Pick a reader above and the first one will show up here.</p>
+  <p class="empty">{{ t("No quizzes taken yet. Pick a reader above and the first one will show up here.") }}</p>
 {% endif %}
 {% endblock %}

@@ -17,6 +17,7 @@ import httpx
 
 from ..config import Settings
 from ..db import transaction
+from ..i18n import t
 from ..models import Book, GeneratedQuestion, GeneratedQuiz, utc_now
 from .prompts import JSON_SCHEMA_TEXT, build_prompt
 from .validate import validate_quiz
@@ -45,7 +46,7 @@ def generate_quiz(
     client: Any | None = None,
 ) -> GeneratedQuiz:
     """Ask the model for ``num_questions`` questions about ``book``."""
-    messages = build_prompt(book, num_questions)
+    messages = build_prompt(book, num_questions, lang=settings.lang)
 
     owns_client = client is None
     if client is None:
@@ -73,8 +74,11 @@ def generate_quiz(
             return _parse_quiz(raw, num_questions)
         except _MalformedResponse as final_problem:
             raise QuizGenerationError(
-                f"model did not return a usable quiz: {final_problem} "
-                f"(raw response: {raw[:RAW_BODY_LIMIT]})",
+                t(
+                    "model did not return a usable quiz: {problem} (raw response: {raw})",
+                    problem=final_problem,
+                    raw=raw[:RAW_BODY_LIMIT],
+                ),
                 raw_body=raw[:RAW_BODY_LIMIT],
             ) from None
     finally:
@@ -92,7 +96,7 @@ def save_draft(
     """Insert ``quiz`` as the book's only draft, archiving any old draft."""
     problems = validate_quiz(quiz)
     if problems:
-        raise ValueError("cannot save an invalid quiz: " + "; ".join(problems))
+        raise ValueError(t("cannot save an invalid quiz: {problems}", problems="; ".join(problems)))
 
     created_at = utc_now()
     with transaction(conn):
@@ -170,8 +174,11 @@ class _Requester:
 
         if not 200 <= response.status_code < 300:
             raise QuizGenerationError(
-                f"LLM endpoint returned HTTP {response.status_code}: "
-                f"{body[:RAW_BODY_LIMIT]}",
+                t(
+                    "LLM endpoint returned HTTP {status}: {body}",
+                    status=response.status_code,
+                    body=body[:RAW_BODY_LIMIT],
+                ),
                 raw_body=body[:RAW_BODY_LIMIT],
             )
 
@@ -188,7 +195,7 @@ class _Requester:
             except (httpx.RequestError, OSError) as exc:
                 last_error = exc
         raise QuizGenerationError(
-            f"could not reach the LLM endpoint: {last_error}"
+            t("could not reach the LLM endpoint: {error}", error=last_error)
         ) from None
 
 
@@ -267,23 +274,23 @@ def _extract_json_object(text: str) -> str | None:
 
 def _parse_quiz(raw: str, expected_questions: int) -> GeneratedQuiz:
     if not isinstance(raw, str) or not raw.strip():
-        raise _MalformedResponse("the response was empty")
+        raise _MalformedResponse(t("the response was empty"))
 
     candidate = _extract_json_object(raw)
     if candidate is None:
-        raise _MalformedResponse("the response contained no JSON object")
+        raise _MalformedResponse(t("the response contained no JSON object"))
 
     try:
         data = json.loads(candidate)
     except (TypeError, ValueError) as exc:
-        raise _MalformedResponse(f"the response was not valid JSON ({exc})") from None
+        raise _MalformedResponse(t("the response was not valid JSON ({error})", error=exc)) from None
 
     if not isinstance(data, dict):
-        raise _MalformedResponse("the response was not a JSON object")
+        raise _MalformedResponse(t("the response was not a JSON object"))
 
     items = data.get("questions")
     if not isinstance(items, list):
-        raise _MalformedResponse("the response had no \"questions\" list")
+        raise _MalformedResponse(t("the response had no \"questions\" list"))
 
     questions: list[GeneratedQuestion] = []
     for index, item in enumerate(items, start=1):
@@ -298,24 +305,24 @@ def _parse_quiz(raw: str, expected_questions: int) -> GeneratedQuiz:
 
 def _parse_question(index: int, item: Any) -> GeneratedQuestion:
     if not isinstance(item, dict):
-        raise _MalformedResponse(f"question {index} was not a JSON object")
+        raise _MalformedResponse(t("question {n} was not a JSON object", n=index))
 
     prompt = item.get("prompt")
     if not isinstance(prompt, str) or not prompt.strip():
-        raise _MalformedResponse(f"question {index} had no prompt text")
+        raise _MalformedResponse(t("question {n} had no prompt text", n=index))
 
     choices_raw = item.get("choices")
     if not isinstance(choices_raw, list):
-        raise _MalformedResponse(f"question {index} had no choices list")
+        raise _MalformedResponse(t("question {n} had no choices list", n=index))
     choices = ["" if choice is None else str(choice).strip() for choice in choices_raw]
 
     if "answer_index" not in item:
-        raise _MalformedResponse(f"question {index} had no answer_index")
+        raise _MalformedResponse(t("question {n} had no answer_index", n=index))
     try:
         answer_index = int(item["answer_index"])
     except (TypeError, ValueError):
         raise _MalformedResponse(
-            f"question {index} had a non-numeric answer_index"
+            t("question {n} had a non-numeric answer_index", n=index)
         ) from None
 
     explanation = item.get("explanation", "")

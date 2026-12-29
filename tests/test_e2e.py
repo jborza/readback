@@ -37,6 +37,7 @@ def build_settings(tmp_path: Path) -> Settings:
         pass_threshold=0.8,
         parent_pin="",
         secret_key="e2e-secret-key",
+        lang="en",
     )
 
 

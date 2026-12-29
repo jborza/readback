@@ -123,8 +123,12 @@ default for a local setup.
 | `READBACK_LLM_MODEL` | `llama3.1:8b` | Model name sent to the endpoint. |
 | `READBACK_LLM_TIMEOUT` | `120` | Seconds to wait for a completion. Raise it for large local models on CPU. |
 | `READBACK_PASS_THRESHOLD` | `0.8` | Fraction of correct answers needed to pass, greater than 0 and at most 1. |
+| `READBACK_LANG` | `sk` | Language of the web pages and drafted quizzes: `sk` (Slovak) or `en` (English). |
 | `READBACK_PARENT_PIN` | empty | When set, `/parent/*` requires this PIN. |
 | `READBACK_SECRET_KEY` | random per process | Flask session signing key. Set it to keep parent sessions across restarts. |
+
+The command line, logs and the CSV export stay in English. To keep the web
+pages in English, set `READBACK_LANG=en`.
 
 ### Ollama
 

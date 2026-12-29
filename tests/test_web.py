@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -43,6 +44,7 @@ def build_settings(tmp_path, **overrides) -> Settings:
         pass_threshold=0.8,
         parent_pin="",
         secret_key="web-test-secret",
+        lang="en",
     )
     values.update(overrides)
     return Settings(**values)
@@ -718,3 +720,98 @@ def test_stylesheet_is_served_from_the_package(client):
     assert "linear-gradient" not in text.lower()
     assert "http://" not in text
     assert "https://" not in text
+
+
+# --------------------------------------------------------------------------- #
+# Slovak
+# --------------------------------------------------------------------------- #
+
+
+@pytest.fixture()
+def sk(tmp_path):
+    settings = build_settings(tmp_path, lang="sk")
+    application = create_app(settings)
+    application.config.update(TESTING=True)
+    connection = connect(settings.db_path)
+    yield application.test_client(), connection
+    connection.close()
+
+
+@pytest.mark.parametrize(
+    "points, shown", [(1, "1</strong> bod<"), (3, "3</strong> body<"),
+                      (5, "5</strong> bodov<"), (1.5, "1,5</strong> bodu<")]
+)
+def test_slovak_reader_page_counts_points(sk, points, shown):
+    client, conn = sk
+    reader = add_reader(conn)
+    book = add_book(conn, points=points)
+    client.post(f"/reader/{reader}/manual", data={"book_id": book})
+    text = client.get(f"/reader/{reader}").get_data(as_text=True)
+    assert shown in text
+    assert '<html lang="sk">' in text
+    assert "Polička: Ada" in text
+    today = datetime.now(timezone.utc)
+    assert f"{today.day}. {today.month}. {today.year}" in text
+
+
+def test_slovak_child_flow(sk):
+    client, conn = sk
+    reader = add_reader(conn)
+    book = add_book(conn)
+    quiz = add_quiz(conn, book)
+    assert "Kto dnes číta?" in client.get("/").get_data(as_text=True)
+    assert "Otázka 1 z 4" in client.get(f"/reader/{reader}/quiz/{quiz}").get_data(as_text=True)
+    result = client.post(f"/reader/{reader}/quiz/{quiz}", data={}, follow_redirects=True)
+    assert "Skús znova" in result.get_data(as_text=True)
+
+
+def test_slovak_repeat_log_message(sk):
+    client, conn = sk
+    reader = add_reader(conn)
+    book = add_book(conn)
+    client.post(f"/reader/{reader}/manual", data={"book_id": book})
+    again = client.post(
+        f"/reader/{reader}/manual", data={"book_id": book}, follow_redirects=True
+    )
+    assert "už boli pripísané" in again.get_data(as_text=True)
+
+
+def test_slovak_missing_page(sk):
+    client, _ = sk
+    response = client.get("/nothing")
+    assert response.status_code == 404
+    assert "Túto stránku sme nenašli" in response.get_data(as_text=True)
+
+
+def test_slovak_parent_messages(sk):
+    client, conn = sk
+    add_reader(conn)
+    book = add_book(conn)
+
+    def post(url, **kwargs):
+        return client.post(url, follow_redirects=True, **kwargs).get_data(as_text=True)
+
+    assert "Čitateľ s menom Ada už existuje." in post("/parent/reader", data={"name": "Ada"})
+    assert "Vyber súbor CSV" in post("/parent/books/import", data={})
+    assert "potvrdzovacie políčko" in post(f"/parent/books/{book}/delete")
+    for url, heading in (
+        ("/parent", "Koncepty na kontrolu"), ("/parent/books", "Zoznam kníh"),
+        ("/parent/goals", "Čitateľské ciele"), ("/parent/reports", "Prehľady"),
+        ("/parent/ar", "Vyhľadať knihu"),
+    ):
+        assert heading in client.get(url).get_data(as_text=True), url
+
+
+def test_slovak_wrong_pin(tmp_path):
+    application = create_app(build_settings(tmp_path, lang="sk", parent_pin="12"))
+    response = application.test_client().post("/parent/unlock", data={"pin": "0"})
+    assert "Nesprávny PIN." in response.get_data(as_text=True)
+
+
+def test_slovak_goal_that_is_not_a_number(sk):
+    client, conn = sk
+    reader = add_reader(conn)
+    response = client.post(
+        "/parent/goals", data={"reader_id": reader, "target": "abc"}, follow_redirects=True
+    )
+    assert "cieľ musí byť číslo" in response.get_data(as_text=True)

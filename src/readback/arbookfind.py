@@ -30,6 +30,8 @@ from dataclasses import dataclass, field
 
 import httpx
 
+from .i18n import t
+
 BASE_URL = "https://www.arbookfind.com"
 USER_AGENT = "Readback/0.2 (self-hosted family reading tracker)"
 DEFAULT_TIMEOUT = 25.0
@@ -169,8 +171,7 @@ def parse_detail_page(page: str, ar_id: int) -> ArBook:
         title = _text(title_match.group(1)).split(" - ")[0] if title_match else ""
     if not title:
         raise ArBookFindError(
-            "AR BookFind returned a detail page Readback could not read "
-            "(the site may have changed)"
+            t("AR BookFind returned a detail page Readback could not read (the site may have changed)")
         )
 
     author_match = re.search(r'<p class="bd-author">(.*?)</p>', page, re.S)
@@ -221,13 +222,13 @@ def _open_session(client: httpx.Client) -> str:
         page.raise_for_status()
     except httpx.HTTPError as exc:
         raise ArBookFindError(
-            f"could not reach AR BookFind ({type(exc).__name__})"
+            t("could not reach AR BookFind ({error})", error=type(exc).__name__)
         ) from exc
 
     token = _TOKEN_RE.search(page.text)
     if token is None:
         raise ArBookFindError(
-            "AR BookFind did not return a form token (the site may have changed)"
+            t("AR BookFind did not return a form token (the site may have changed)")
         )
 
     try:
@@ -242,7 +243,7 @@ def _open_session(client: httpx.Client) -> str:
         selected.raise_for_status()
     except httpx.HTTPError as exc:
         raise ArBookFindError(
-            f"AR BookFind refused the teacher session ({type(exc).__name__})"
+            t("AR BookFind refused the teacher session ({error})", error=type(exc).__name__)
         ) from exc
     return selected.text
 
@@ -263,7 +264,7 @@ def search_ar_books(
             page.raise_for_status()
         except httpx.HTTPError as exc:
             raise ArBookFindError(
-                f"AR BookFind search failed ({type(exc).__name__})"
+                t("AR BookFind search failed ({error})", error=type(exc).__name__)
             ) from exc
 
         results = parse_search_page(page.text)
@@ -272,8 +273,7 @@ def search_ar_books(
             if "no results" in lowered or "did not match" in lowered:
                 return []
             raise ArBookFindError(
-                "AR BookFind returned a page Readback could not read "
-                "(the site may have changed)"
+                t("AR BookFind returned a page Readback could not read (the site may have changed)")
             )
         return results
     finally:
@@ -286,9 +286,9 @@ def fetch_ar_book(ar_id: int, *, client: httpx.Client | None = None) -> ArBook:
     try:
         identifier = int(ar_id)
     except (TypeError, ValueError):
-        raise ValueError(f"ar_id must be an integer, got {ar_id!r}") from None
+        raise ValueError(t("ar_id must be an integer, got {value}", value=repr(ar_id))) from None
     if identifier <= 0:
-        raise ValueError(f"ar_id must be positive, got {identifier}")
+        raise ValueError(t("ar_id must be positive, got {value}", value=identifier))
 
     session, owned = _client(client)
     try:
@@ -298,11 +298,11 @@ def fetch_ar_book(ar_id: int, *, client: httpx.Client | None = None) -> ArBook:
             page.raise_for_status()
         except httpx.HTTPStatusError as exc:
             raise ArBookFindError(
-                f"AR BookFind has no book {identifier} ({exc.response.status_code})"
+                t("AR BookFind has no book {id} ({status})", id=identifier, status=exc.response.status_code)
             ) from exc
         except httpx.HTTPError as exc:
             raise ArBookFindError(
-                f"could not load book {identifier} ({type(exc).__name__})"
+                t("could not load book {id} ({error})", id=identifier, error=type(exc).__name__)
             ) from exc
         return parse_detail_page(page.text, identifier)
     finally:

@@ -1,32 +1,32 @@
 {% extends "base.html" %}
-{% block title %}Quiz: {{ book.title if book else "Book" }} · Readback{% endblock %}
+{% block title %}{{ t("Quiz: {title}", title=book.title if book else t("Book")) }} · Readback{% endblock %}
 {% block content %}
 {% set total = quiz.questions|length %}
-<p class="crumbs"><a href="{{ url_for('dashboard') }}">Readers</a> / <a href="{{ url_for('reader_home', reader_id=summary.reader_id) }}">{{ summary.name }}</a> / Quiz</p>
+<p class="crumbs"><a href="{{ url_for('dashboard') }}">{{ t("Readers") }}</a> / <a href="{{ url_for('reader_home', reader_id=summary.reader_id) }}">{{ summary.name }}</a> / {{ t("Quiz") }}</p>
 
 <div class="quiz-head">
   <div>
-    <h1>{{ book.title if book else "Book " ~ quiz.book_id }}</h1>
+    <h1>{{ book.title if book else t("Book {id}", id=quiz.book_id) }}</h1>
     <p class="quiz-meta">
-      <span class="quiz-count">{{ total }} question{{ 's' if total != 1 else '' }}</span>
-      {% if book and book.author %}<span class="byline">by {{ book.author }}</span>{% endif %}
+      <span class="quiz-count">{{ total }} {{ tn('question', 'questions', total) }}</span>
+      {% if book and book.author %}<span class="byline">{{ t('by {author}', author=book.author) }}</span>{% endif %}
     </p>
   </div>
   <p class="nib-says">
     <img src="{{ url_for('static', filename='nib.svg') }}" alt="">
-    <span>Take your time, {{ summary.name }}. Pick one answer for each question.</span>
+    <span>{{ t('Take your time, {name}. Pick one answer for each question.', name=summary.name) }}</span>
   </p>
 </div>
 
 <div class="quiz-bar">
-  <span class="quiz-bar-book">{{ book.title if book else "Book " ~ quiz.book_id }}</span>
-  <span class="quiz-bar-step">Question 1 of {{ total }} <span class="quiz-bar-hint">· all on this page</span></span>
+  <span class="quiz-bar-book">{{ book.title if book else t("Book {id}", id=quiz.book_id) }}</span>
+  <span class="quiz-bar-step">{{ t("Question {n} of {total}", n=1, total=total) }} <span class="quiz-bar-hint">{{ t("· all on this page") }}</span></span>
 </div>
 
 <form method="post" action="{{ url_for('quiz_submit', reader_id=summary.reader_id, quiz_id=quiz.id) }}" class="quiz-form">
   {% for question in quiz.questions %}
     <fieldset class="question" id="question-{{ loop.index }}">
-      <legend>Question {{ loop.index }} of {{ total }}</legend>
+      <legend>{{ t("Question {n} of {total}", n=loop.index, total=total) }}</legend>
       <div class="question-body">
         <p class="prompt">{{ question.prompt }}</p>
         {% for choice in question.choices %}
@@ -42,8 +42,8 @@
   {% endfor %}
 
   <div class="quiz-actions">
-    <p class="hint">Every question needs an answer. Skipped ones count as wrong.</p>
-    <button type="submit">Check my answers</button>
+    <p class="hint">{{ t("Every question needs an answer. Skipped ones count as wrong.") }}</p>
+    <button type="submit">{{ t("Check my answers") }}</button>
   </div>
 </form>
 {% endblock %}

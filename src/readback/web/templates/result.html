@@ -1,65 +1,65 @@
 {% extends "base.html" %}
-{% block title %}Result · Readback{% endblock %}
+{% block title %}{{ t("Result") }} · Readback{% endblock %}
 {% block content %}
-<p class="crumbs"><a href="{{ url_for('dashboard') }}">Readers</a> / <a href="{{ url_for('reader_home', reader_id=attempt['reader_id']) }}">{{ attempt['reader_name'] }}</a> / Result</p>
+<p class="crumbs"><a href="{{ url_for('dashboard') }}">{{ t("Readers") }}</a> / <a href="{{ url_for('reader_home', reader_id=attempt['reader_id']) }}">{{ attempt['reader_name'] }}</a> / {{ t("Result") }}</p>
 
 {% if attempt['submitted_at'] %}
   {% set pct = (attempt['score'] or 0) * 100 %}
   <section class="celebrate {{ 'passed' if attempt['passed'] else 'missed' }}">
     <div class="score-ring" style="--score: {{ pct|round(1) }}">
       <div class="score-ring-inner">
-        <strong>{{ pct|round(0)|int }}%</strong>
-        <span class="sr-only">{{ "%.1f"|format(pct) }}%</span>
-        <span>score</span>
+        <strong>{{ t('{n}%', n=pct|round(0)|int) }}</strong>
+        <span class="sr-only">{{ t("{n}%", n=("%.1f"|format(pct))|num) }}</span>
+        <span>{{ t("score") }}</span>
       </div>
     </div>
     <div class="celebrate-copy">
       <h1>
-        {% if attempt['passed'] %}You did it, {{ attempt['reader_name'] }}!{% else %}Almost there, {{ attempt['reader_name'] }}.{% endif %}
-        <span class="badge {{ 'badge-pass' if attempt['passed'] else 'badge-fail' }}">{{ "Passed" if attempt['passed'] else "Try again" }}</span>
+        {% if attempt['passed'] %}{{ t('You did it, {name}!', name=attempt['reader_name']) }}{% else %}{{ t('Almost there, {name}.', name=attempt['reader_name']) }}{% endif %}
+        <span class="badge {{ 'badge-pass' if attempt['passed'] else 'badge-fail' }}">{{ t("Passed") if attempt['passed'] else t("Try again") }}</span>
       </h1>
-      <p class="book"><strong>{{ attempt['book_title'] }}</strong>{% if attempt['book_author'] %} by {{ attempt['book_author'] }}{% endif %}</p>
-      <p class="score-line">{{ attempt['correct_answers'] }} of {{ attempt['total_questions'] }} questions correct</p>
+      <p class="book"><strong>{{ attempt['book_title'] }}</strong>{% if attempt['book_author'] %} {{ t('by {author}', author=attempt['book_author']) }}{% endif %}</p>
+      <p class="score-line">{{ t('{correct} of {total} questions correct', correct=attempt['correct_answers'], total=attempt['total_questions']) }}</p>
       {% if stars %}
-        <p class="stars stars-big" aria-label="{{ stars }} out of 3 stars">{{ '★' * stars }}{{ '☆' * (3 - stars) }}</p>
+        <p class="stars stars-big" aria-label="{{ t('{n} out of 3 stars', n=stars) }}">{{ '★' * stars }}{{ '☆' * (3 - stars) }}</p>
       {% endif %}
       <p class="points-summary">
         {% if points_awarded %}
-          <span class="sticker-points">+{{ points_awarded|points }} points</span>
+          <span class="sticker-points">+{{ points_awarded|points }} {{ tn('point', 'points', points_awarded) }}</span>
         {% endif %}
-        <span class="points-now">You now have {{ summary.points_total|points }} points</span>
+        <span class="points-now">{{ t('You now have {points} {noun}', points=summary.points_total|points, noun=tn('point', 'points', summary.points_total)) }}</span>
       </p>
       {% if progress and progress.status != 'no_goal' %}
         <p class="goal-nudge">
           {% if progress.status == 'complete' %}
-            Goal reached — {{ progress.goal|points }} points and counting.
+            {{ t('Goal reached — {points} {noun} and counting.', points=progress.goal|points, noun=tn('point', 'points', progress.goal)) }}
           {% else %}
-            {{ progress.remaining|points }} points to your {{ progress.goal|points }}-point goal.
+            {{ t('{points} {noun} to your {goal}-point goal.', points=progress.remaining|points, noun=tn('point', 'points', progress.remaining), goal=progress.goal|points) }}
           {% endif %}
         </p>
       {% endif %}
-      <p class="sr-only">Points earned {{ "%.2f"|format(points_awarded) }} · Points total {{ "%.2f"|format(summary.points_total) }}</p>
+      <p class="sr-only">{{ t("Points earned {earned} · Points total {total}", earned=("%.2f"|format(points_awarded))|num, total=("%.2f"|format(summary.points_total))|num) }}</p>
       <div class="result-actions">
-        <a class="button" href="{{ url_for('reader_home', reader_id=attempt['reader_id']) }}">Back to my shelf</a>
+        <a class="button" href="{{ url_for('reader_home', reader_id=attempt['reader_id']) }}">{{ t("Back to my shelf") }}</a>
       </div>
     </div>
     <div class="celebrate-art">
       <span class="starburst" aria-hidden="true"></span>
       {% if sticker %}<span class="result-sticker" aria-hidden="true">{{ sticker.emoji }}</span>{% endif %}
-      <img class="celebrate-nib" src="{{ url_for('static', filename='nib.svg') }}" alt="Nib celebrating">
+      <img class="celebrate-nib" src="{{ url_for('static', filename='nib.svg') }}" alt="{{ t('Nib celebrating') }}">
     </div>
   </section>
 
   <details class="answer-review"{% if not attempt['passed'] %} open{% endif %}>
-    <summary>Review your answers</summary>
+    <summary data-show="{{ t('Show') }}" data-hide="{{ t('Hide') }}">{{ t("Review your answers") }}</summary>
     <div class="answer-list">
       {% for question in questions %}
         <section class="review-question {{ 'correct' if question.is_correct else 'incorrect' }}">
-          <h2>Question {{ loop.index }}{% if question.is_correct %} <span class="pass-note">· Correct</span>{% else %} <span class="fail-note">· Worth another look</span>{% endif %}</h2>
+          <h2>{{ t("Question {n}", n=loop.index) }}{% if question.is_correct %} <span class="pass-note">{{ t("· Correct") }}</span>{% else %} <span class="fail-note">{{ t("· Worth another look") }}</span>{% endif %}</h2>
           <p class="prompt">{{ question.prompt }}</p>
-          <p class="answer-line"><strong>Your answer</strong><br>{{ question.chosen_text if question.chosen_text else "(no answer)" }}</p>
+          <p class="answer-line"><strong>{{ t("Your answer") }}</strong><br>{{ question.chosen_text if question.chosen_text else t("(no answer)") }}</p>
           {% if not question.is_correct %}
-            <p class="answer-line"><strong>Correct answer</strong><br>{{ question.correct_text }}</p>
+            <p class="answer-line"><strong>{{ t("Correct answer") }}</strong><br>{{ question.correct_text }}</p>
           {% endif %}
           {% if question.explanation %}<p class="explanation">{{ question.explanation }}</p>{% endif %}
         </section>
@@ -67,6 +67,6 @@
     </div>
   </details>
 {% else %}
-  <p class="empty">This quiz attempt was not submitted.</p>
+  <p class="empty">{{ t("This quiz attempt was not submitted.") }}</p>
 {% endif %}
 {% endblock %}

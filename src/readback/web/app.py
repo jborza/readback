@@ -37,6 +37,7 @@ from ..arbookfind import ArBookFindError
 from ..config import Settings, load_settings
 from ..db import connect, init_db, transaction
 from ..export import export_reading_log_csv
+from ..i18n import format_date, format_number, t, tn
 from ..models import utc_now
 from ..quiz import generate as quiz_generate
 from ..quiz.generate import QuizGenerationError
@@ -107,18 +108,16 @@ def create_app(settings: Settings | None = None) -> Flask:
             parsed = datetime.fromisoformat(str(value))
         except (TypeError, ValueError):
             return str(value)[:10]
-        return f"{parsed.strftime('%b')} {parsed.day}, {parsed.year}"
+        return format_date(parsed)
 
-    @app.template_filter("points")
-    def points_filter(value: object) -> str:
-        """Show whole points as whole numbers, decimals only when needed."""
-        try:
-            amount = float(str(value or 0))
-        except (TypeError, ValueError):
-            return "0"
-        if abs(amount - round(amount)) < 0.001:
-            return f"{amount:.0f}"
-        return f"{amount:.1f}".rstrip("0").rstrip(".")
+    app.add_template_filter(format_number, "points")
+
+    @app.template_filter("num")
+    def num_filter(value: object) -> str:
+        """Keep the digits as given, with the language's decimal mark."""
+        return str(value).replace(".", ",") if settings.lang == "sk" else str(value)
+
+    app.jinja_env.globals.update(t=t, tn=tn, lang=settings.lang)
 
     def get_db() -> sqlite3.Connection:
         if "db" not in g:
@@ -130,6 +129,17 @@ def create_app(settings: Settings | None = None) -> Flask:
         connection = g.pop("db", None)
         if connection is not None:
             connection.close()
+
+    def error_page(error):
+        message = (
+            t("Something went wrong.")
+            if error.code == 500
+            else t("We couldn't find that page.")
+        )
+        return render_template("error.html", message=message), error.code
+
+    for code in (404, 405, 500):
+        app.register_error_handler(code, error_page)
 
     # ------------------------------------------------------------------ #
     # Parent PIN gate
@@ -162,7 +172,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         if pin and secrets.compare_digest(pin, settings.parent_pin):
             session["parent_unlocked"] = True
             return redirect(url_for("parent_index"))
-        flash("That PIN is not correct.", "error")
+        flash(t("That PIN is not correct."), "error")
         return render_template("unlock.html"), 401
 
     # ------------------------------------------------------------------ #
@@ -313,14 +323,18 @@ def create_app(settings: Settings | None = None) -> Flask:
         require_reader(db, reader_id)
         book_id = request.form.get("book_id", type=int)
         if not book_id:
-            flash("Pick a book to log.", "error")
+            flash(t("Pick a book to log."), "error")
             return redirect(url_for("reader_home", reader_id=reader_id))
         try:
             result = points_module.log_manual_read(db, reader_id, book_id)
         except ValueError as exc:
             flash(str(exc), "error")
         else:
-            flash(f"Logged. +{result.points_awarded:g} points.", "success")
+            flash(t(
+                    "Logged. +{points} {noun}.",
+                    points=format_number(result.points_awarded),
+                    noun=tn("point", "points", result.points_awarded),
+                ), "success")
         return redirect(url_for("reader_home", reader_id=reader_id))
 
     @app.get("/attempt/<int:attempt_id>")
@@ -441,7 +455,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         db = get_db()
         name = (request.form.get("name") or "").strip()
         if not name:
-            flash("A reader name is required.", "error")
+            flash(t("A reader name is required."), "error")
             return redirect(url_for("parent_index"))
         try:
             with transaction(db):
@@ -450,9 +464,9 @@ def create_app(settings: Settings | None = None) -> Flask:
                     (name, utc_now()),
                 )
         except sqlite3.IntegrityError:
-            flash(f"A reader named {name} already exists.", "error")
+            flash(t("A reader named {name} already exists.", name=name), "error")
         else:
-            flash(f"Added reader {name}.", "success")
+            flash(t("Added reader {name}.", name=name), "success")
         return redirect(url_for("parent_index"))
 
     def quiz_for_review(db: sqlite3.Connection, quiz_id: int):
@@ -486,7 +500,7 @@ def create_app(settings: Settings | None = None) -> Flask:
             for problem in problems:
                 flash(problem, "error")
             return redirect(url_for("parent_quiz", quiz_id=quiz_id))
-        flash("Quiz approved. Readers can take it now.", "success")
+        flash(t("Quiz approved. Readers can take it now."), "success")
         return redirect(url_for("parent_index"))
 
     @app.post("/parent/quiz/<int:quiz_id>/reject")
@@ -496,7 +510,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         review_module.reject_quiz(
             db, quiz_id, note=request.form.get("note", "")
         )
-        flash("Quiz rejected.", "success")
+        flash(t("Quiz rejected."), "success")
         return redirect(url_for("parent_index"))
 
     def question_quiz_id(db: sqlite3.Connection, question_id: int) -> int:
@@ -530,7 +544,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         except ValueError as exc:
             flash(str(exc), "error")
         else:
-            flash("Question saved.", "success")
+            flash(t("Question saved."), "success")
         return redirect(url_for("parent_quiz", quiz_id=quiz_id))
 
     @app.post("/parent/question/<int:question_id>/delete")
@@ -538,7 +552,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         db = get_db()
         quiz_id = question_quiz_id(db, question_id)
         review_module.delete_question(db, question_id)
-        flash("Question deleted.", "success")
+        flash(t("Question deleted."), "success")
         return redirect(url_for("parent_quiz", quiz_id=quiz_id))
 
     @app.get("/parent/books")
@@ -569,10 +583,10 @@ def create_app(settings: Settings | None = None) -> Flask:
                 upload = candidate
                 break
         if upload is None:
-            flash("Choose a CSV file to import.", "error")
+            flash(t("Choose a CSV file to import."), "error")
             return redirect(url_for("parent_books"))
         if not upload.filename.lower().endswith(".csv"):
-            flash("The import file must be a .csv file.", "error")
+            flash(t("The import file must be a .csv file."), "error")
             return redirect(url_for("parent_books"))
 
         handle = tempfile.NamedTemporaryFile(
@@ -584,7 +598,7 @@ def create_app(settings: Settings | None = None) -> Flask:
                 handle.write(upload.read())
             result = books_module.import_books(db, temp_path)
         except (OSError, ValueError, csv.Error) as exc:
-            flash(f"The import failed: {exc}", "error")
+            flash(t("The import failed: {error}", error=exc), "error")
             return redirect(url_for("parent_books"))
         finally:
             try:
@@ -593,8 +607,12 @@ def create_app(settings: Settings | None = None) -> Flask:
                 pass
 
         flash(
-            f"Imported {result.inserted} new, updated {result.updated}, "
-            f"skipped {result.skipped}.",
+            t(
+                "Imported {inserted} new, updated {updated}, skipped {skipped}.",
+                inserted=result.inserted,
+                updated=result.updated,
+                skipped=result.skipped,
+            ),
             "success" if not result.errors else "error",
         )
         for problem in result.errors:
@@ -621,18 +639,23 @@ def create_app(settings: Settings | None = None) -> Flask:
                 db, book.id, quiz, settings.llm_model, book.notes
             )
         except QuizGenerationError as exc:
-            flash(f"Quiz generation failed: {exc}", "error")
+            flash(t("Quiz generation failed: {error}", error=exc), "error")
             return redirect(url_for("parent_books"))
         except Exception as exc:  # noqa: BLE001 - a bad endpoint must not 500
             flash(
-                f"Quiz generation failed: {type(exc).__name__}: {exc}", "error"
+                t("Quiz generation failed: {error}", error=f"{type(exc).__name__}: {exc}"), "error"
             )
             return redirect(url_for("parent_books"))
 
         flash(
-            f"Draft quiz {quiz_id} created for {book.title} with "
-            f"{len(quiz.questions)} questions. Review it before readers can "
-            "take it.",
+            t(
+                "Draft quiz {id} created for {title} with {count} {noun}. "
+                "Review it before readers can take it.",
+                id=quiz_id,
+                title=book.title,
+                count=len(quiz.questions),
+                noun=tn("question", "questions", len(quiz.questions)),
+            ),
             "success",
         )
         return redirect(url_for("parent_quiz", quiz_id=quiz_id))
@@ -685,23 +708,27 @@ def create_app(settings: Settings | None = None) -> Flask:
         try:
             ar_id = int(raw)
         except (TypeError, ValueError):
-            flash("Pick a book from the search results first.", "error")
+            flash(t("Pick a book from the search results first."), "error")
             return redirect(url_for("parent_ar"))
 
         try:
             entry = fetch_ar(ar_id)
             book_id = books_module.add_ar_book(db, entry)
         except (ArBookFindError, ValueError) as exc:
-            flash(f"Could not add that book: {exc}", "error")
+            flash(t("Could not add that book: {error}", error=exc), "error")
             return redirect(url_for("parent_ar"))
         except Exception as exc:  # noqa: BLE001 - surface, never 500
-            flash(f"Could not add that book: {type(exc).__name__}: {exc}", "error")
+            flash(t("Could not add that book: {error}", error=f"{type(exc).__name__}: {exc}"), "error")
             return redirect(url_for("parent_ar"))
 
-        points = f"{entry.points:g}" if entry.points else "0"
         flash(
-            f"Added {entry.title} (AR quiz {entry.quiz_no or '—'}, {points} pts). "
-            f"Generate a quiz for it from the book list.",
+            t(
+                "Added {title} (AR quiz {quiz}, {points} pts). "
+                "Generate a quiz for it from the book list.",
+                title=entry.title,
+                quiz=entry.quiz_no or "—",
+                points=format_number(entry.points) if entry.points else "0",
+            ),
             "success",
         )
         return redirect(url_for("parent_books", highlight=book_id))
@@ -737,10 +764,14 @@ def create_app(settings: Settings | None = None) -> Flask:
         try:
             if raw in ("", "0"):
                 rewards.clear_goal(db, reader_id)
-                flash("Goal cleared.", "success")
+                flash(t("Goal cleared."), "success")
             else:
-                goal = rewards.set_goal(db, reader_id, float(raw))
-                flash(f"Goal set to {goal.target:g} points.", "success")
+                goal = rewards.set_goal(db, reader_id, raw)
+                flash(t(
+                        "Goal set to {points} {noun}.",
+                        points=format_number(goal.target),
+                        noun=tn("point", "points", goal.target),
+                    ), "success")
         except ValueError as exc:
             flash(str(exc), "error")
         return redirect(url_for("parent_goals"))
@@ -769,7 +800,7 @@ def create_app(settings: Settings | None = None) -> Flask:
             flash(str(exc), "error")
         else:
             flash(
-                "Sticker updated." if emoji else "Sticker cleared.",
+                t("Sticker updated.") if emoji else t("Sticker cleared."),
                 "success",
             )
         return redirect(url_for("parent_books"))
@@ -782,11 +813,11 @@ def create_app(settings: Settings | None = None) -> Flask:
             abort(404)
             raise LookupError(f"book {book_id} not found")
         if request.form.get("confirm") != "yes":
-            flash(f"Tick the confirmation box before removing {book.title}.", "error")
+            flash(t("Tick the confirmation box before removing {title}.", title=book.title), "error")
             return redirect(url_for("parent_books"))
         with transaction(db):
             db.execute("DELETE FROM books WHERE id = ?", (book_id,))
-        flash(f"Removed {book.title} and its quizzes, attempts and points.", "success")
+        flash(t("Removed {title} and its quizzes, attempts and points.", title=book.title), "success")
         return redirect(url_for("parent_books"))
 
     # ------------------------------------------------------------------ #

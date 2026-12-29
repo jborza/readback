@@ -396,3 +396,11 @@ def test_save_draft_refuses_invalid_quiz(conn, book):
 def test_save_draft_refuses_empty_quiz(conn, book):
     with pytest.raises(ValueError):
         save_draft(conn, book.id, GeneratedQuiz(questions=[]), "model")
+
+
+@pytest.mark.parametrize("lang, language", [("sk", "Slovak"), ("en", "English")])
+def test_prompt_states_the_language_and_keeps_english_keys(lang, language):
+    book = Book(id=1, title="The Hobbit")
+    system, user = (m["content"] for m in build_prompt(book, 3, lang=lang))
+    assert f"in {language}" in system
+    assert '"answer_index"' in user

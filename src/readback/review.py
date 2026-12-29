@@ -12,10 +12,14 @@ import json
 import sqlite3
 
 from .db import transaction
+from .i18n import N_, t
 from .models import Question, Quiz, utc_now
 from .quiz.validate import validate_quiz
 
 ANSWER_CHOICES = 4
+
+#: Quiz statuses as pages show them.
+STATUS_LABELS = (N_("Draft"), N_("Approved"), N_("Rejected"), N_("Archived"))
 
 
 # --------------------------------------------------------------------------- #
@@ -133,36 +137,36 @@ def list_approved(
 def _clean_prompt(value: object) -> str:
     prompt = "" if value is None else str(value).strip()
     if not prompt:
-        raise ValueError("prompt must not be empty")
+        raise ValueError(t("prompt must not be empty"))
     return prompt
 
 
 def _clean_choices(value: object) -> list[str]:
     if isinstance(value, (str, bytes)) or value is None:
-        raise ValueError("choices must be a list of four strings")
+        raise ValueError(t("choices must be a list of four strings"))
     try:
         choices = list(value)  # type: ignore[arg-type]
     except TypeError:
-        raise ValueError("choices must be a list of four strings") from None
+        raise ValueError(t("choices must be a list of four strings")) from None
     if len(choices) != ANSWER_CHOICES:
-        raise ValueError(f"choices must contain exactly {ANSWER_CHOICES} entries")
+        raise ValueError(t("choices must contain exactly {n} entries", n=ANSWER_CHOICES))
     cleaned: list[str] = []
     for choice in choices:
         text = "" if choice is None else str(choice).strip()
         if not text:
-            raise ValueError("choices must all be non-empty")
+            raise ValueError(t("choices must all be non-empty"))
         cleaned.append(text)
     if len(set(cleaned)) != ANSWER_CHOICES:
-        raise ValueError("choices must be distinct")
+        raise ValueError(t("choices must be distinct"))
     return cleaned
 
 
 def _clean_answer_index(value: object) -> int:
     if isinstance(value, bool) or value is None:
-        raise ValueError("answer_index must be an integer between 0 and 3")
+        raise ValueError(t("answer_index must be an integer between 0 and 3"))
     if isinstance(value, float):
         if not value.is_integer():
-            raise ValueError("answer_index must be an integer between 0 and 3")
+            raise ValueError(t("answer_index must be an integer between 0 and 3"))
         index = int(value)
     elif isinstance(value, int):
         index = value
@@ -171,12 +175,12 @@ def _clean_answer_index(value: object) -> int:
             index = int(value.strip())
         except ValueError:
             raise ValueError(
-                "answer_index must be an integer between 0 and 3"
+                t("answer_index must be an integer between 0 and 3")
             ) from None
     else:
-        raise ValueError("answer_index must be an integer between 0 and 3")
+        raise ValueError(t("answer_index must be an integer between 0 and 3"))
     if not 0 <= index < ANSWER_CHOICES:
-        raise ValueError("answer_index must be between 0 and 3")
+        raise ValueError(t("answer_index must be between 0 and 3"))
     return index
 
 
@@ -198,7 +202,7 @@ def update_question(
         "SELECT * FROM questions WHERE id = ?", (question_id,)
     ).fetchone()
     if row is None:
-        raise ValueError(f"question {question_id} not found")
+        raise ValueError(t("question {id} not found", id=question_id))
 
     current = _question_from_row(row)
     new_prompt = current.prompt if prompt is None else _clean_prompt(prompt)
@@ -214,13 +218,13 @@ def update_question(
 
     # Defence in depth: the merged row must still satisfy the structural rules.
     if not new_prompt.strip():
-        raise ValueError("prompt must not be empty")
+        raise ValueError(t("prompt must not be empty"))
     if len(new_choices) != ANSWER_CHOICES:
-        raise ValueError(f"choices must contain exactly {ANSWER_CHOICES} entries")
+        raise ValueError(t("choices must contain exactly {n} entries", n=ANSWER_CHOICES))
     if len(set(new_choices)) != ANSWER_CHOICES:
-        raise ValueError("choices must be distinct")
+        raise ValueError(t("choices must be distinct"))
     if not 0 <= new_answer < ANSWER_CHOICES:
-        raise ValueError("answer_index must be between 0 and 3")
+        raise ValueError(t("answer_index must be between 0 and 3"))
 
     with transaction(conn):
         conn.execute(
@@ -242,7 +246,7 @@ def delete_question(conn: sqlite3.Connection, question_id: int) -> None:
         "SELECT quiz_id FROM questions WHERE id = ?", (question_id,)
     ).fetchone()
     if row is None:
-        raise ValueError(f"question {question_id} not found")
+        raise ValueError(t("question {id} not found", id=question_id))
     quiz_id = row["quiz_id"]
 
     with transaction(conn):
@@ -280,9 +284,9 @@ def approve_quiz(
     """
     quiz = get_quiz(conn, quiz_id)
     if quiz is None:
-        raise ValueError(f"quiz {quiz_id} not found")
+        raise ValueError(t("quiz {id} not found", id=quiz_id))
     if not quiz.questions:
-        raise _problems_error(["quiz has no questions"])
+        raise _problems_error([t("quiz has no questions")])
 
     problems = _validation_problems(quiz)
     if problems:
@@ -305,7 +309,7 @@ def reject_quiz(
     """Mark a quiz rejected, appending the note to ``source_notes``."""
     quiz = get_quiz(conn, quiz_id)
     if quiz is None:
-        raise ValueError(f"quiz {quiz_id} not found")
+        raise ValueError(t("quiz {id} not found", id=quiz_id))
 
     notes = quiz.source_notes
     text = str(note or "").strip()

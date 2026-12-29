@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Reports · Readback{% endblock %}
+{% block title %}{{ t("Reports") }} · Readback{% endblock %}
 {% block content %}
-<p class="crumbs"><a href="{{ url_for('parent_index') }}">Parent area</a> / Reports</p>
+<p class="crumbs"><a href="{{ url_for('parent_index') }}">{{ t("Parent area") }}</a> / {{ t("Reports") }}</p>
 
 <div class="page-head">
   <div>
-    <h1>Reports</h1>
-    <p class="lede">Five weeks of points, average quiz scores, badge progress and the last few reading events for every reader. Badges are recalculated from history, so a corrected rule never leaves a stale trophy behind.</p>
+    <h1>{{ t("Reports") }}</h1>
+    <p class="lede">{{ t("Five weeks of points, average quiz scores, badge progress and the last few reading events for every reader. Badges are recalculated from history, so a corrected rule never leaves a stale trophy behind.") }}</p>
   </div>
 </div>
 
@@ -20,37 +20,38 @@
             <div>
               <h2>{{ report.name }}</h2>
               <p class="report-chips">
-                <span>{{ report.points|points }} points</span>
-                <span>{{ report.books_passed }} book{{ 's' if report.books_passed != 1 else '' }}</span>
-                <span>{{ report.quiz_attempts }} quiz{{ 'zes' if report.quiz_attempts != 1 else '' }}</span>
-                {% if report.avg_score is not none %}<span>{{ report.avg_score }}% average</span>{% endif %}
+                <span>{{ report.points|points }} {{ tn('point', 'points', report.points) }}</span>
+                <span>{{ report.books_passed }} {{ tn('book', 'books', report.books_passed) }}</span>
+                <span>{{ report.quiz_attempts }} {{ tn('quiz', 'quizzes', report.quiz_attempts) }}</span>
+                {% if report.avg_score is not none %}<span>{{ t('{n}% average', n=report.avg_score|num) }}</span>{% endif %}
               </p>
             </div>
           </div>
           <a class="parent-reader-open" href="{{ url_for('reader_home', reader_id=report.reader_id) }}">
-            Open shelf
+            {{ t("Open shelf") }}
             <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
           </a>
         </header>
 
         {% if report.goal_progress.status != 'no_goal' %}
-          <div class="goal-bar" role="progressbar" aria-label="{{ report.name }}'s goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ report.goal_progress.percent|round(0)|int }}">
+          <div class="goal-bar" role="progressbar" aria-label="{{ t('{name}\'s goal progress', name=report.name) }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ report.goal_progress.percent|round(0)|int }}">
             <span style="width: {{ report.goal_progress.percent }}%"></span>
           </div>
           <p class="goal-copy">
-            {{ report.goal_progress.percent }}% of the {{ report.goal_progress.goal|points }}-point goal
-            {% if report.goal_progress.status != 'complete' %}· {{ report.goal_progress.remaining|points }} to go{% endif %}
+            {{ t('{percent}% of the {goal}-point goal', percent=report.goal_progress.percent|num, goal=report.goal_progress.goal|points) }}
+            {% if report.goal_progress.status != 'complete' %}· {{ t('{points} to go', points=report.goal_progress.remaining|points) }}{% endif %}
           </p>
         {% else %}
-          <p class="goal-copy goal-copy-empty">No goal set yet — <a href="{{ url_for('parent_goals') }}">add one</a>.</p>
+          {% set link %}<a href="{{ url_for('parent_goals') }}">{{ t("add one") }}</a>{% endset %}
+          <p class="goal-copy goal-copy-empty">{{ t("No goal set yet — {link}.", link=link) }}</p>
         {% endif %}
 
-        <h3>Points by week</h3>
+        <h3>{{ t("Points by week") }}</h3>
         <ul class="week-bars">
           {% for bucket in report.weekly %}
             <li>
               <span class="week-bar-wrap">
-                <span class="week-bar{{ ' is-zero' if not bucket.points else '' }}" style="height: {{ (bucket.points / report.weekly_max * 100)|round(0)|int }}%" title="{{ bucket.points|points }} points"></span>
+                <span class="week-bar{{ ' is-zero' if not bucket.points else '' }}" style="height: {{ (bucket.points / report.weekly_max * 100)|round(0)|int }}%" title="{{ bucket.points|points }} {{ tn('point', 'points', bucket.points) }}"></span>
               </span>
               <span class="week-value">{{ bucket.points|points }}</span>
               <span class="week-label">{{ bucket.label }}</span>
@@ -58,7 +59,7 @@
           {% endfor %}
         </ul>
 
-        <h3>Badges</h3>
+        <h3>{{ t("Badges") }}</h3>
         <ul class="badge-shelf compact">
           {% for badge in report.badges %}
             <li class="badge-card{{ ' earned' if badge.earned else ' locked' }}">
@@ -68,7 +69,7 @@
           {% endfor %}
         </ul>
 
-        <h3>Recent reading</h3>
+        <h3>{{ t("Recent reading") }}</h3>
         {% if report.recent %}
           <ul class="report-recent">
             {% for item in report.recent %}
@@ -76,9 +77,9 @@
                 <span class="report-recent-title">{{ item.title }}</span>
                 <span class="report-recent-meta">
                   {% if item.kind == 'manual' %}
-                    logged · +{{ item.points_awarded|points }} pts
+                    {{ t('logged · +{points} pts', points=item.points_awarded|points) }}
                   {% else %}
-                    {{ ((item.score or 0) * 100)|round(0)|int }}% · {{ 'passed' if item.passed else 'try again' }}{% if item.points_awarded %} · +{{ item.points_awarded|points }} pts{% endif %}
+                    {{ t('{n}%', n=((item.score or 0) * 100)|round(0)|int) }} · {{ t('passed') if item.passed else t('try again') }}{% if item.points_awarded %} · +{{ t('{points} pts', points=item.points_awarded|points) }}{% endif %}
                   {% endif %}
                   · {{ item.submitted_at|short_date }}
                 </span>
@@ -86,12 +87,13 @@
             {% endfor %}
           </ul>
         {% else %}
-          <p class="hint">No reading events yet.</p>
+          <p class="hint">{{ t("No reading events yet.") }}</p>
         {% endif %}
       </li>
     {% endfor %}
   </ul>
 {% else %}
-  <p class="empty">No readers yet. Add one from the <a href="{{ url_for('parent_index') }}">parent area</a>.</p>
+  {% set link %}<a href="{{ url_for('parent_index') }}">{{ t("parent area") }}</a>{% endset %}
+  <p class="empty">{{ t("No readers yet. Add one from the {link}.", link=link) }}</p>
 {% endif %}
 {% endblock %}

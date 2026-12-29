@@ -35,7 +35,9 @@ Rules:
   markdown code fences, no commentary, and no text before or after the JSON."""
 
 
-def build_prompt(book: Book, num_questions: int) -> list[dict[str, str]]:
+def build_prompt(
+    book: Book, num_questions: int, *, lang: str = "en"
+) -> list[dict[str, str]]:
     """Build the ``messages`` payload for one quiz request.
 
     Returns two chat messages (``system`` then ``user``) in the OpenAI shape.
@@ -73,9 +75,17 @@ def build_prompt(book: Book, num_questions: int) -> list[dict[str, str]]:
     )
 
     return [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": f"{SYSTEM_PROMPT}\n{_language_rule(lang)}"},
         {"role": "user", "content": "\n".join(lines)},
     ]
+
+
+def _language_rule(lang: str) -> str:
+    language = "Slovak" if lang == "sk" else "English"
+    return (
+        f"- Write every prompt, choice, and explanation in {language}, whatever "
+        "language the book facts are in. Keep the JSON keys exactly as shown."
+    )
 
 
 def _question_count(num_questions: int) -> int:

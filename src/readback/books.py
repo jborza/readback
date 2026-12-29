@@ -11,6 +11,7 @@ import httpx
 
 from .arbookfind import ArBook
 from .db import transaction
+from .i18n import t
 from .models import Book, ImportResult, utc_now
 
 __all__ = [
@@ -67,9 +68,9 @@ def _parse_points(raw: str) -> float:
     try:
         points = float(text)
     except (TypeError, ValueError):
-        raise ValueError(f"points {raw!r} is not a number") from None
+        raise ValueError(t("points {raw} is not a number", raw=repr(raw))) from None
     if points < 0:
-        raise ValueError(f"points {raw!r} cannot be negative")
+        raise ValueError(t("points {raw} cannot be negative", raw=repr(raw)))
     return points
 
 
@@ -182,7 +183,7 @@ def import_books(conn: sqlite3.Connection, csv_path: str | Path) -> ImportResult
                 row = _read_row(raw, headers)
                 try:
                     if not row["title"]:
-                        raise ValueError("title is required")
+                        raise ValueError(t("title is required"))
                     points = _parse_points(row["points"])
                     existing = _find_existing(
                         conn,
@@ -198,7 +199,7 @@ def import_books(conn: sqlite3.Connection, csv_path: str | Path) -> ImportResult
                         result.updated += 1
                 except (ValueError, sqlite3.IntegrityError) as exc:
                     result.skipped += 1
-                    result.errors.append(f"row {line_number}: {exc}")
+                    result.errors.append(t("row {line}: {error}", line=line_number, error=exc))
 
     return result
 
@@ -221,7 +222,7 @@ def add_book(
     """Insert one book and return its id.  An empty title is a ``ValueError``."""
     clean_title = (title or "").strip()
     if not clean_title:
-        raise ValueError("title is required")
+        raise ValueError(t("title is required"))
     clean_isbn = (isbn or "").strip() or None
     with transaction(conn):
         cursor = conn.execute(
@@ -257,7 +258,7 @@ def add_ar_book(conn: sqlite3.Connection, entry: ArBook) -> int:
     """
     title = (entry.title or "").strip()
     if not title:
-        raise ValueError("an AR catalog entry needs a title")
+        raise ValueError(t("an AR catalog entry needs a title"))
     author = (entry.author or "").strip()
 
     existing: int | None = None

@@ -22,6 +22,8 @@ DEFAULT_LLM_MODEL = "llama3.1:8b"
 DEFAULT_LLM_TIMEOUT = 120.0
 DEFAULT_PASS_THRESHOLD = 0.8
 DEFAULT_PARENT_PIN = ""
+DEFAULT_LANG = "sk"
+LANGUAGES = ("sk", "en")
 
 
 @dataclass(frozen=True)
@@ -38,6 +40,7 @@ class Settings:
     parent_pin: str
     secret_key: str
     llm_timeout: float = DEFAULT_LLM_TIMEOUT
+    lang: str = DEFAULT_LANG
 
 
 def _text(source: Mapping[str, str], name: str, default: str) -> str:
@@ -97,6 +100,10 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
             f"READBACK_LLM_TIMEOUT must be greater than 0, got {llm_timeout!r}"
         )
 
+    lang = _text(source, "READBACK_LANG", DEFAULT_LANG)
+    if lang not in LANGUAGES:
+        raise ValueError(f"READBACK_LANG must be 'sk' or 'en', got {lang!r}")
+
     return Settings(
         db_path=Path(_text(source, "READBACK_DB", DEFAULT_DB_PATH)),
         host=_text(source, "READBACK_HOST", DEFAULT_HOST),
@@ -108,6 +115,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         parent_pin=_text(source, "READBACK_PARENT_PIN", DEFAULT_PARENT_PIN),
         secret_key=secret_key,
         llm_timeout=llm_timeout,
+        lang=lang,
     )
 
 

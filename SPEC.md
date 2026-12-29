@@ -54,6 +54,7 @@ src/readback/
   cli.py               # argparse entry point
   books.py             # CSV import, AR catalog upsert, listing, ISBN enrichment
   arbookfind.py        # optional BookFind lookup (search + detail parsing)
+  i18n.py              # Slovak texts, plurals, number and date formats
   rewards.py           # stars, goals, badges, stickers, weekly reports
   review.py            # draft queue, edits, approve/reject
   points.py            # attempts, scoring, ledger, manual reads, summaries
@@ -66,11 +67,12 @@ src/readback/
   web/
     __init__.py
     app.py             # create_app + routes
-    templates/*.html
+    templates/*.html   # including error.html
     static/style.css
 tests/
   conftest.py
   test_db.py
+  test_i18n.py
   test_books.py
   test_arbookfind.py
   test_quiz_generate.py
@@ -104,6 +106,7 @@ Environment variables, all optional except the database path:
 | `READBACK_LLM_API_KEY` | empty | Bearer token, empty for local models |
 | `READBACK_LLM_MODEL` | `llama3.1:8b` | Model name |
 | `READBACK_LLM_TIMEOUT` | `120` | Seconds to wait for a completion, raise it for slow local models |
+| `READBACK_LANG` | `sk` | `sk` or `en`: language of web pages and drafted quizzes |
 | `READBACK_PASS_THRESHOLD` | `0.8` | Fraction correct needed to pass |
 | `READBACK_PARENT_PIN` | empty | If set, `/parent/*` requires this PIN via session |
 | `READBACK_SECRET_KEY` | random per process | Flask session signing key |
@@ -111,11 +114,16 @@ Environment variables, all optional except the database path:
 `config.Settings` is a frozen dataclass with exactly these fields:
 `db_path: Path`, `host: str`, `port: int`, `llm_base_url: str`,
 `llm_api_key: str`, `llm_model: str`, `pass_threshold: float`,
-`parent_pin: str`, `secret_key: str`, `llm_timeout: float`.
+`parent_pin: str`, `secret_key: str`, `llm_timeout: float`, `lang: str`.
 
 `load_settings(env: Mapping[str, str] | None = None) -> Settings` reads from
 `os.environ` when `env` is None, coerces types, and raises `ValueError` for a
 threshold outside `(0.0, 1.0]` or a non-integer port.
+
+Every text a child or parent sees goes through `i18n.t` / `i18n.tn` with the
+English wording as the key, and needs a Slovak entry in `i18n.py`
+(`tests/test_i18n.py` checks this). `load_settings` raises `ValueError` for any
+other `READBACK_LANG`.
 
 ## Data model
 
@@ -361,6 +369,8 @@ submitted attempt: it returns the existing result instead of rescoring.
 - Body: `{"model": settings.llm_model, "temperature": 0.4, "messages": [...]}`
   and `"response_format": {"type": "json_object"}`. If the endpoint returns a
   4xx that mentions `response_format`, retry once without that field.
+- `build_prompt(book, num_questions, *, lang="en")` asks for the questions in
+  that language; `generate_quiz` passes `settings.lang`.
 - Prompt lives in `quiz/prompts.py`. It must include the book title, author,
   grade level, points, and parent notes, and must demand strict JSON:
 

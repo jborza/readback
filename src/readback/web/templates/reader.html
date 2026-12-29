@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% block title %}{{ summary.name }} · Readback{% endblock %}
 {% block content %}
-<p class="crumbs"><a href="{{ url_for('dashboard') }}">Readers</a> / {{ summary.name }}</p>
+<p class="crumbs"><a href="{{ url_for('dashboard') }}">{{ t("Readers") }}</a> / {{ summary.name }}</p>
 
 <section class="reader-hero">
   <span class="avatar" aria-hidden="true">{{ summary.name[:1]|upper }}</span>
   <div>
-    <h1>{{ summary.name }}'s shelf</h1>
+    <h1>{{ t("{name}'s shelf", name=summary.name) }}</h1>
     <ul class="chips">
-      <li class="chip"><strong>{{ summary.points_total|points }}</strong> points</li>
-      <li class="chip"><strong>{{ summary.books_passed }}</strong> book{{ 's' if summary.books_passed != 1 else '' }} finished</li>
-      <li class="chip"><strong>{{ summary.quiz_attempts }}</strong> quiz{{ 'zes' if summary.quiz_attempts != 1 else '' }} taken</li>
+      <li class="chip"><strong>{{ summary.points_total|points }}</strong> {{ tn('point', 'points', summary.points_total) }}</li>
+      <li class="chip"><strong>{{ summary.books_passed }}</strong> {{ tn('book finished', 'books finished', summary.books_passed) }}</li>
+      <li class="chip"><strong>{{ summary.quiz_attempts }}</strong> {{ tn('quiz taken', 'quizzes taken', summary.quiz_attempts) }}</li>
     </ul>
   </div>
   <img class="hero-nib" src="{{ url_for('static', filename='nib.svg') }}" alt="">
@@ -19,21 +19,21 @@
 {% if progress.status != 'no_goal' %}
 <section class="goal-card{{ ' complete' if progress.status == 'complete' }}">
   <div class="goal-head">
-    <h2>Reading goal</h2>
-    <span class="goal-state">{{ 'Goal reached!' if progress.status == 'complete' else (progress.percent|round(0)|int) ~ '%' }}</span>
+    <h2>{{ t("Reading goal") }}</h2>
+    <span class="goal-state">{{ t('Goal reached!') if progress.status == 'complete' else t('{n}%', n=progress.percent|round(0)|int) }}</span>
   </div>
-  <div class="goal-bar" role="progressbar" aria-label="Progress toward your reading goal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress.percent|round(0)|int }}">
+  <div class="goal-bar" role="progressbar" aria-label="{{ t('Progress toward your reading goal') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress.percent|round(0)|int }}">
     <span style="width: {{ progress.percent }}%"></span>
   </div>
   <p class="goal-copy">
-    {{ summary.points_total|points }} of {{ progress.goal|points }} points
-    {% if progress.next %}· next stop {{ progress.next|points }}{% endif %}
-    {% if progress.status == 'complete' %}· {{ progress.remaining|points }} to go is behind you{% endif %}
+    {{ t('{points} of {goal} points', points=summary.points_total|points, goal=progress.goal|points) }}
+    {% if progress.next %}· {{ t('next stop {points}', points=progress.next|points) }}{% endif %}
+    {% if progress.status == 'complete' %}· {{ t('{points} to go is behind you', points=progress.remaining|points) }}{% endif %}
   </p>
 </section>
 {% endif %}
 
-<h2 id="badges">Badges</h2>
+<h2 id="badges">{{ t("Badges") }}</h2>
 <ul class="badge-shelf">
   {% for badge in badges %}
     <li class="badge-card{{ ' earned' if badge.earned else ' locked' }}">
@@ -49,23 +49,23 @@
   {% endfor %}
 </ul>
 
-<h2 id="next-up">Next up</h2>
+<h2 id="next-up">{{ t("Next up") }}</h2>
 {% if next_quizzes %}
-  <p class="hint">One quiz at a time. Take your time and enjoy the story.</p>
+  <p class="hint">{{ t("One quiz at a time. Take your time and enjoy the story.") }}</p>
   <div class="quiz-grid">
     {% for quiz in next_quizzes %}
       {% set book = books.get(quiz.book_id) %}
       <article class="book-card{{ ' primary' if loop.first }}">
         <span class="mini-cover" aria-hidden="true">{{ (book.title if book else "B")[:1]|upper }}</span>
         <div class="book-info">
-          {% if loop.first %}<span class="card-flag">Up next</span>{% endif %}
-          <h3>{{ book.title if book else "Book " ~ quiz.book_id }}</h3>
-          {% if book and book.author %}<p class="byline">by {{ book.author }}</p>{% endif %}
-          <p class="book-points">{{ (book.points if book else 0)|points }} pts when you pass</p>
+          {% if loop.first %}<span class="card-flag">{{ t("Up next") }}</span>{% endif %}
+          <h3>{{ book.title if book else t("Book {id}", id=quiz.book_id) }}</h3>
+          {% if book and book.author %}<p class="byline">{{ t('by {author}', author=book.author) }}</p>{% endif %}
+          <p class="book-points">{{ t('{points} pts when you pass', points=(book.points if book else 0)|points) }}</p>
         </div>
         <div class="foot">
           <a class="button" href="{{ url_for('quiz_form', reader_id=summary.reader_id, quiz_id=quiz.id) }}">
-            Take quiz
+            {{ t("Take quiz") }}
             <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
           </a>
         </div>
@@ -74,30 +74,30 @@
   </div>
 {% else %}
   <p class="empty empty-inline">
-    <span>{% if books %}Every book on this shelf is finished. That is a lot of reading.{% else %}No books on the shelf yet. A grown-up can add the first one.{% endif %}</span>
-    <a class="button" href="{{ url_for('parent_index') }}">Ask a grown-up for a new book</a>
+    <span>{% if books %}{{ t("Every book on this shelf is finished. That is a lot of reading.") }}{% else %}{{ t("No books on the shelf yet. A grown-up can add the first one.") }}{% endif %}</span>
+    <a class="button" href="{{ url_for('parent_index') }}">{{ t("Ask a grown-up for a new book") }}</a>
   </p>
 {% endif %}
 
-<h2 id="finished">Books you finished</h2>
+<h2 id="finished">{{ t("Books you finished") }}</h2>
 {% if passed %}
   <ul class="finished-list">
     {% for item in passed %}
       <li>
-        <span class="stamp-finished" aria-hidden="true">Finished</span>
+        <span class="stamp-finished" aria-hidden="true">{{ t("Finished") }}</span>
         <span class="book-sticker" aria-hidden="true">{{ stickers[item.book_id].emoji if item.book_id in stickers else "📗" }}</span>
         <div class="finished-main">
           <span class="book-title">{{ item.title }}</span>
-          <span class="meta">by {{ item.author }}</span>
+          <span class="meta">{{ t('by {author}', author=item.author) }}</span>
           {% if item.stars %}
-            <span class="stars" aria-label="{{ item.stars }} out of 3 stars">{{ '★' * item.stars }}{{ '☆' * (3 - item.stars) }}</span>
+            <span class="stars" aria-label="{{ t('{n} out of 3 stars', n=item.stars) }}">{{ '★' * item.stars }}{{ '☆' * (3 - item.stars) }}</span>
           {% endif %}
         </div>
         <div class="finished-meta">
-          <span class="points-tag">{{ item.points|points }} pts</span>
+          <span class="points-tag">{{ t('{points} pts', points=item.points|points) }}</span>
           <time class="when">{{ item.created_at|short_date }}</time>
           {% if item.quiz_id %}
-            <a class="button secondary" href="{{ url_for('quiz_form', reader_id=summary.reader_id, quiz_id=item.quiz_id) }}">Take it again</a>
+            <a class="button secondary" href="{{ url_for('quiz_form', reader_id=summary.reader_id, quiz_id=item.quiz_id) }}">{{ t("Take it again") }}</a>
           {% endif %}
         </div>
       </li>
@@ -105,26 +105,26 @@
   </ul>
 {% else %}
   <p class="empty empty-inline">
-    <span>Nothing here yet. Your first finished book lands on this shelf.</span>
+    <span>{{ t("Nothing here yet. Your first finished book lands on this shelf.") }}</span>
     {% if next_quizzes %}
-      <a class="button" href="#next-up">See what's next</a>
+      <a class="button" href="#next-up">{{ t("See what's next") }}</a>
     {% else %}
-      <a class="button" href="{{ url_for('parent_index') }}">Ask a grown-up for a book</a>
+      <a class="button" href="{{ url_for('parent_index') }}">{{ t("Ask a grown-up for a book") }}</a>
     {% endif %}
   </p>
 {% endif %}
 
 {% if manual_books %}
-<h2 id="log">Read a book without a quiz?</h2>
-<p class="hint">Some books have no quiz. Log one you finished and its points land right away — once per book.</p>
+<h2 id="log">{{ t("Read a book without a quiz?") }}</h2>
+<p class="hint">{{ t("Some books have no quiz. Log one you finished and its points land right away — once per book.") }}</p>
 <form method="post" action="{{ url_for('reader_manual', reader_id=summary.reader_id) }}" class="inline-form manual-form">
-  <label for="manual-book">Book you finished</label>
+  <label for="manual-book">{{ t("Book you finished") }}</label>
   <select id="manual-book" name="book_id" required>
     {% for book in manual_books %}
       <option value="{{ book.id }}">{{ book.title }}{% if book.author %} — {{ book.author }}{% endif %}</option>
     {% endfor %}
   </select>
-  <button type="submit" class="secondary">Log it</button>
+  <button type="submit" class="secondary">{{ t("Log it") }}</button>
 </form>
 {% endif %}
 {% endblock %}

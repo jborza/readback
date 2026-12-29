@@ -1,27 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Review quiz · Readback{% endblock %}
+{% block title %}{{ t("Review quiz") }} · Readback{% endblock %}
 {% block content %}
-<p class="crumbs"><a href="{{ url_for('parent_index') }}">Parent area</a> / Review</p>
+<p class="crumbs"><a href="{{ url_for('parent_index') }}">{{ t("Parent area") }}</a> / {{ t("Review") }}</p>
 
 <div class="page-head review-head">
   <div>
-    <h1>{{ book.title if book else "Book " ~ quiz.book_id }}</h1>
-    {% if book and book.author %}<p class="byline">by {{ book.author }}</p>{% endif %}
+    <h1>{{ book.title if book else t("Book {id}", id=quiz.book_id) }}</h1>
+    {% if book and book.author %}<p class="byline">{{ t('by {author}', author=book.author) }}</p>{% endif %}
   </div>
   <div class="review-status">
-    <span class="badge badge-draft">{{ quiz.status|capitalize }}</span>
-    <span class="meta">{{ quiz.questions|length }} questions{% if quiz.model %} · AI draft{% endif %}</span>
+    <span class="badge badge-draft">{{ t(quiz.status|capitalize) }}</span>
+    <span class="meta">{{ quiz.questions|length }} {{ tn('question', 'questions', quiz.questions|length) }}{% if quiz.model %} {{ t('· AI draft') }}{% endif %}</span>
   </div>
 </div>
 
 <p class="parent-note review-note">
-  Save keeps the edit on that one question. Approve publishes the whole quiz to every reader's shelf, so read all {{ quiz.questions|length }} first.
-  <a class="note-jump" href="#decision">Go to the final decision</a>
+  {{ t("Save keeps the edit on that one question. Approve publishes the whole quiz to every reader's shelf, so read all {n} first.", n=quiz.questions|length) }}
+  <a class="note-jump" href="#decision">{{ t("Go to the final decision") }}</a>
 </p>
 
 {% if problems %}
   <div class="problems">
-    <h2>Not ready to approve</h2>
+    <h2>{{ t("Not ready to approve") }}</h2>
     <ul>
       {% for problem in problems %}
         <li>{{ problem }}</li>
@@ -31,89 +31,89 @@
 {% endif %}
 
 <div class="review-layout">
-  <nav class="review-rail" aria-label="Questions in this draft">
-    <p class="rail-title">Questions</p>
+  <nav class="review-rail" aria-label="{{ t('Questions in this draft') }}">
+    <p class="rail-title">{{ t("Questions") }}</p>
     <ol class="question-nav rail-list">
       {% for question in quiz.questions %}
         <li>
           <a href="#q-{{ loop.index }}">
             <span class="rail-num">{{ loop.index }}</span>
-            <span class="rail-text">Question {{ loop.index }}</span>
+            <span class="rail-text">{{ t("Question {n}", n=loop.index) }}</span>
           </a>
         </li>
       {% endfor %}
     </ol>
-    <a class="rail-decision" href="#decision">Final decision</a>
+    <a class="rail-decision" href="#decision">{{ t("Final decision") }}</a>
   </nav>
 
   <div class="review-main">
     {% for question in quiz.questions %}
       <section class="review-question" id="q-{{ loop.index }}">
         <div class="qhead">
-          <h2 id="q-heading-{{ question.id }}">Question {{ question.ordinal }}</h2>
-          <span class="meta">#{{ question.ordinal }} of {{ quiz.questions|length }}</span>
+          <h2 id="q-heading-{{ question.id }}" data-viewing="{{ t('viewing') }}">{{ t("Question {n}", n=question.ordinal) }}</h2>
+          <span class="meta">{{ t('#{n} of {total}', n=question.ordinal, total=quiz.questions|length) }}</span>
         </div>
         <form id="edit-q-{{ question.id }}" method="post" action="{{ url_for('parent_question_edit', question_id=question.id) }}" class="edit-form">
-          <label for="prompt-{{ question.id }}">Prompt</label>
+          <label for="prompt-{{ question.id }}">{{ t("Prompt") }}</label>
           <textarea id="prompt-{{ question.id }}" name="prompt" rows="2" required>{{ question.prompt }}</textarea>
 
-          <p class="field-label">Choices <span class="hint" id="choice-hint-{{ question.id }}">Fill the dot beside the correct answer.</span></p>
+          <p class="field-label">{{ t("Choices") }} <span class="hint" id="choice-hint-{{ question.id }}">{{ t("Fill the dot beside the correct answer.") }}</span></p>
           <div class="choice-grid" role="radiogroup" aria-labelledby="q-heading-{{ question.id }}" aria-describedby="choice-hint-{{ question.id }}">
             {% for index in choice_indexes %}
-              {% set choice_text = question.choices[index] if index < question.choices|length and question.choices[index] else "(no text yet)" %}
+              {% set choice_text = question.choices[index] if index < question.choices|length and question.choices[index] else t("(no text yet)") %}
               <div class="choice-edit">
-                <label for="choice-{{ question.id }}-{{ index }}">Choice {{ index + 1 }}</label>
+                <label for="choice-{{ question.id }}-{{ index }}">{{ t('Choice {n}', n=index + 1) }}</label>
                 <div class="choice-row">
-                  <input type="radio" id="answer-{{ question.id }}-{{ index }}" name="answer_index" value="{{ index }}" aria-label="Choice {{ index + 1 }}: {{ choice_text }}{% if index == question.answer_index %} is the correct answer{% endif %}"{% if index == question.answer_index %} checked{% endif %}>
+                  <input type="radio" id="answer-{{ question.id }}-{{ index }}" name="answer_index" value="{{ index }}" aria-label="{{ t('Choice {n}: {text}', n=index + 1, text=choice_text) }}{% if index == question.answer_index %} {{ t('is the correct answer') }}{% endif %}"{% if index == question.answer_index %} checked{% endif %}>
                   <input id="choice-{{ question.id }}-{{ index }}" type="text" name="choice_{{ index }}" value="{{ question.choices[index] if index < question.choices|length else '' }}" required>
                 </div>
               </div>
             {% endfor %}
           </div>
 
-          <p class="answer-preview">Readers will see: <strong>{{ question.choices[question.answer_index] if question.answer_index < question.choices|length else "" }}</strong></p>
+          <p class="answer-preview">{{ t("Readers will see:") }} <strong>{{ question.choices[question.answer_index] if question.answer_index < question.choices|length else "" }}</strong></p>
 
-          <label for="explanation-{{ question.id }}">Explanation</label>
+          <label for="explanation-{{ question.id }}">{{ t("Explanation") }}</label>
           <textarea id="explanation-{{ question.id }}" name="explanation" rows="2">{{ question.explanation }}</textarea>
         </form>
 
         {# Save belongs to the edit form above via form="", so both actions can
            share one right-aligned row without nesting forms. #}
         <div class="q-actions">
-          <button type="submit" form="edit-q-{{ question.id }}" class="secondary">Save question</button>
+          <button type="submit" form="edit-q-{{ question.id }}" class="secondary">{{ t("Save question") }}</button>
           <form method="post" action="{{ url_for('parent_question_delete', question_id=question.id) }}" class="delete-form">
             <details class="confirm-delete">
-              <summary>Delete question</summary>
+              <summary>{{ t("Delete question") }}</summary>
               <div class="confirm-panel">
-                <p>Remove question {{ question.ordinal }} from this quiz? This cannot be undone.</p>
-                <button type="submit" class="danger">Yes, delete question {{ question.ordinal }}</button>
+                <p>{{ t('Remove question {n} from this quiz? This cannot be undone.', n=question.ordinal) }}</p>
+                <button type="submit" class="danger">{{ t('Yes, delete question {n}', n=question.ordinal) }}</button>
               </div>
             </details>
           </form>
         </div>
       </section>
     {% else %}
-      <p class="empty">This quiz has no questions.</p>
+      <p class="empty">{{ t("This quiz has no questions.") }}</p>
     {% endfor %}
   </div>
 </div>
 
 <section class="decision-card" id="decision" aria-labelledby="decision-heading">
-  <h2 id="decision-heading">Finish this review</h2>
-  <p class="decision-lede">Approving puts the quiz on every reader's shelf. Rejecting keeps it off the shelves and records your note.</p>
+  <h2 id="decision-heading">{{ t("Finish this review") }}</h2>
+  <p class="decision-lede">{{ t("Approving puts the quiz on every reader's shelf. Rejecting keeps it off the shelves and records your note.") }}</p>
   <div class="decision-actions">
     <form method="post" action="{{ url_for('parent_quiz_approve', quiz_id=quiz.id) }}" class="decision-approve">
-      <button type="submit" class="approve-button">Approve and publish</button>
-      <p class="decision-hint">Readers can open it as soon as you approve.</p>
+      <button type="submit" class="approve-button">{{ t("Approve and publish") }}</button>
+      <p class="decision-hint">{{ t("Readers can open it as soon as you approve.") }}</p>
     </form>
 
     <form method="post" action="{{ url_for('parent_quiz_reject', quiz_id=quiz.id) }}" class="decision-reject">
-      <label for="reject-note">Reason (optional)</label>
-      <input id="reject-note" type="text" name="note" placeholder="What should change?">
-      <button type="submit" class="danger">Reject quiz</button>
+      <label for="reject-note">{{ t("Reason (optional)") }}</label>
+      <input id="reject-note" type="text" name="note" placeholder="{{ t('What should change?') }}">
+      <button type="submit" class="danger">{{ t("Reject quiz") }}</button>
     </form>
   </div>
 </section>
 
-<p><a href="{{ url_for('parent_index') }}">Back to the parent area</a></p>
+<p><a href="{{ url_for('parent_index') }}">{{ t("Back to the parent area") }}</a></p>
 {% endblock %}

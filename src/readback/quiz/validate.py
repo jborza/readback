@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..i18n import t
 from ..models import GeneratedQuiz, Quiz
 
 CHOICES_PER_QUESTION = 4
@@ -23,13 +24,13 @@ def validate_quiz(
 
     questions = getattr(quiz, "questions", None)
     if not isinstance(questions, list):
-        return ["quiz has no questions"]
+        return [t("quiz has no questions")]
 
     if not questions:
-        problems.append("quiz has no questions")
+        problems.append(t("quiz has no questions"))
     elif expected_questions is not None and len(questions) != expected_questions:
         problems.append(
-            f"expected {expected_questions} questions, got {len(questions)}"
+            t("expected {expected} questions, got {got}", expected=expected_questions, got=len(questions))
         )
 
     for index, question in enumerate(questions, start=1):
@@ -43,35 +44,34 @@ def _question_problems(index: int, question: Any) -> list[str]:
 
     prompt = getattr(question, "prompt", None)
     if not isinstance(prompt, str) or not prompt.strip():
-        problems.append(f"question {index}: prompt is empty")
+        problems.append(t("question {n}: prompt is empty", n=index))
 
     choices = getattr(question, "choices", None)
     if not isinstance(choices, (list, tuple)):
-        problems.append(f"question {index}: choices must be a list of 4 strings")
+        problems.append(t("question {n}: choices must be a list of 4 strings", n=index))
         choices = []
 
     if len(choices) != CHOICES_PER_QUESTION:
         problems.append(
-            f"question {index}: must have exactly {CHOICES_PER_QUESTION} choices, "
-            f"got {len(choices)}"
+            t("question {n}: must have exactly {expected} choices, got {got}", n=index, expected=CHOICES_PER_QUESTION, got=len(choices))
         )
 
     cleaned: list[str] = []
     for position, choice in enumerate(choices, start=1):
         if not isinstance(choice, str) or not choice.strip():
-            problems.append(f"question {index}: choice {position} is empty")
+            problems.append(t("question {n}: choice {position} is empty", n=index, position=position))
             continue
         cleaned.append(choice.strip())
 
     if len(cleaned) == len(choices) and len(set(cleaned)) != len(cleaned):
-        problems.append(f"question {index}: choices must be distinct")
+        problems.append(t("question {n}: choices must be distinct", n=index))
 
     answer_index = getattr(question, "answer_index", None)
     if isinstance(answer_index, bool) or not isinstance(answer_index, int):
-        problems.append(f"question {index}: answer_index must be an integer 0-3")
+        problems.append(t("question {n}: answer_index must be an integer 0-3", n=index))
     elif not 0 <= answer_index < CHOICES_PER_QUESTION:
         problems.append(
-            f"question {index}: answer_index {answer_index} is outside 0-3"
+            t("question {n}: answer_index {value} is outside 0-3", n=index, value=answer_index)
         )
 
     return problems

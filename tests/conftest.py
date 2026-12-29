@@ -76,4 +76,5 @@ def settings(tmp_path) -> Settings:
         pass_threshold=0.8,
         parent_pin="",
         secret_key="test-secret-key",
+        lang="en",
     )

@@ -166,6 +166,7 @@ def test_settings_fields_match_spec():
         "parent_pin",
         "secret_key",
         "llm_timeout",
+        "lang",
     )
     assert tuple(Settings.__dataclass_fields__) == expected
 
@@ -180,3 +181,17 @@ def test_llm_timeout_rejects_bad_values():
         load_settings({"READBACK_LLM_TIMEOUT": "soon"})
     with pytest.raises(ValueError):
         load_settings({"READBACK_LLM_TIMEOUT": "0"})
+
+
+@pytest.mark.parametrize("env", [{}, {"READBACK_LANG": "  "}, {"READBACK_LANG": "sk"}])
+def test_language_defaults_to_slovak(env):
+    assert load_settings(env).lang == "sk"
+
+
+def test_english_can_be_chosen():
+    assert load_settings({"READBACK_LANG": "en"}).lang == "en"
+
+
+def test_unsupported_language_is_refused_and_names_the_choices():
+    with pytest.raises(ValueError, match="sk.*en"):
+        load_settings({"READBACK_LANG": "de"})

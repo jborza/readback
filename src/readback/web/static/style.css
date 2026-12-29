@@ -2021,7 +2021,7 @@ fieldset.question legend {
 }
 
 .review-question:target h2::after {
-  content: "viewing";
+  content: attr(data-viewing);
   margin-left: 0.55rem;
   padding: 0.12rem 0.5rem;
   border-radius: var(--r-pill);
@@ -2663,7 +2663,7 @@ fieldset.question,
 }
 
 .answer-review > summary::after {
-  content: "Show";
+  content: attr(data-show);
   padding: 0.1rem 0.6rem;
   border: 1px solid var(--border-strong);
   border-radius: var(--r-pill);
@@ -2681,7 +2681,7 @@ fieldset.question,
 }
 
 .answer-review[open] > summary::after {
-  content: "Hide";
+  content: attr(data-hide);
 }
 
 .answer-review .review-question:first-child {

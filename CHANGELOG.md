@@ -3,6 +3,21 @@
 All notable changes to Readback. The format follows Keep a Changelog and the
 project uses semantic versioning.
 
+## [Unreleased]
+
+### Added
+
+- **Slovak and English.** `READBACK_LANG=sk|en` sets the language of pages,
+  messages, badges and drafted quizzes. Command-line output and the CSV export
+  stay English.
+- A translated page for "not found" and server errors.
+
+### Changed
+
+- **Existing installations switch to Slovak on upgrade** unless
+  `READBACK_LANG=en` is set.
+- English counts of one now use the singular ("+1 point").
+
 ## [0.2.0] — 2026-11-22
 
 The rewards and catalog release: the loop that keeps a reader coming back, and

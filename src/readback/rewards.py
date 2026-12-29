@@ -21,6 +21,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Iterable
 
 from .db import transaction
+from .i18n import N_, format_day, format_number, t
 from .models import Badge, Goal, utc_now
 
 #: The ladder used when a reader has no personal goal.
@@ -30,46 +31,46 @@ DEFAULT_MILESTONES: tuple[float, ...] = (25, 50, 100, 150, 200, 300, 400, 500, 7
 #: than the 200-item grid the original family app used; a native <select> beats
 #: a JavaScript picker when the list is this short.
 STICKERS: tuple[tuple[str, str], ...] = (
-    ("🦁", "lion"),
-    ("🐼", "panda"),
-    ("🦊", "fox"),
-    ("🐸", "frog"),
-    ("🐵", "monkey"),
-    ("🐯", "tiger"),
-    ("🐨", "koala"),
-    ("🦉", "owl"),
-    ("🐢", "turtle"),
-    ("🦄", "unicorn"),
-    ("🐉", "dragon"),
-    ("🐙", "octopus"),
-    ("🐳", "whale"),
-    ("🐝", "bee"),
-    ("🦋", "butterfly"),
-    ("🐌", "snail"),
-    ("🐿️", "squirrel"),
-    ("🦔", "hedgehog"),
-    ("🌻", "sunflower"),
-    ("🌳", "tree"),
-    ("🍄", "mushroom"),
-    ("🌙", "moon"),
-    ("⭐", "star"),
-    ("☀️", "sun"),
-    ("🌈", "rainbow"),
-    ("❄️", "snowflake"),
-    ("🔥", "campfire"),
-    ("🗺️", "map"),
-    ("🧭", "compass"),
-    ("🏰", "castle"),
-    ("🚀", "rocket"),
-    ("⛵", "sailboat"),
-    ("🎈", "balloon"),
-    ("🎨", "palette"),
-    ("🎻", "violin"),
-    ("🍎", "apple"),
-    ("🍪", "cookie"),
-    ("🫖", "teapot"),
-    ("🧸", "teddy"),
-    ("📚", "books"),
+    ("🦁", N_("lion")),
+    ("🐼", N_("panda")),
+    ("🦊", N_("fox")),
+    ("🐸", N_("frog")),
+    ("🐵", N_("monkey")),
+    ("🐯", N_("tiger")),
+    ("🐨", N_("koala")),
+    ("🦉", N_("owl")),
+    ("🐢", N_("turtle")),
+    ("🦄", N_("unicorn")),
+    ("🐉", N_("dragon")),
+    ("🐙", N_("octopus")),
+    ("🐳", N_("whale")),
+    ("🐝", N_("bee")),
+    ("🦋", N_("butterfly")),
+    ("🐌", N_("snail")),
+    ("🐿️", N_("squirrel")),
+    ("🦔", N_("hedgehog")),
+    ("🌻", N_("sunflower")),
+    ("🌳", N_("tree")),
+    ("🍄", N_("mushroom")),
+    ("🌙", N_("moon")),
+    ("⭐", N_("star")),
+    ("☀️", N_("sun")),
+    ("🌈", N_("rainbow")),
+    ("❄️", N_("snowflake")),
+    ("🔥", N_("campfire")),
+    ("🗺️", N_("map")),
+    ("🧭", N_("compass")),
+    ("🏰", N_("castle")),
+    ("🚀", N_("rocket")),
+    ("⛵", N_("sailboat")),
+    ("🎈", N_("balloon")),
+    ("🎨", N_("palette")),
+    ("🎻", N_("violin")),
+    ("🍎", N_("apple")),
+    ("🍪", N_("cookie")),
+    ("🫖", N_("teapot")),
+    ("🧸", N_("teddy")),
+    ("📚", N_("books")),
 )
 
 _STICKER_FALLBACK = ("🦉", "🦊", "🐢", "🐸", "🐼", "🦄", "🐙", "🐝", "🌙", "⭐")
@@ -123,14 +124,14 @@ def set_goal(
     try:
         amount = float(target)
     except (TypeError, ValueError):
-        raise ValueError(f"goal must be a number, got {target!r}") from None
+        raise ValueError(t("goal must be a number, got {value}", value=repr(target))) from None
     if amount <= 0:
-        raise ValueError("a goal has to be greater than zero")
+        raise ValueError(t("a goal has to be greater than zero"))
     reader = conn.execute(
         "SELECT id FROM readers WHERE id = ?", (reader_id,)
     ).fetchone()
     if reader is None:
-        raise ValueError(f"reader {reader_id} not found")
+        raise ValueError(t("reader {id} not found", id=reader_id))
 
     stamp = utc_now()
     clean_period = (period or "season").strip() or "season"
@@ -223,7 +224,7 @@ def goal_progress(points: float, goal: Goal | float | None) -> dict:
 
 def _fallback(book_id: int) -> dict:
     emoji = _STICKER_FALLBACK[book_id % len(_STICKER_FALLBACK)]
-    return {"emoji": emoji, "label": "reader's pick", "custom": False}
+    return {"emoji": emoji, "label": N_("reader's pick"), "custom": False}
 
 
 def assign_sticker(
@@ -232,13 +233,13 @@ def assign_sticker(
     """Pin an emoji to a book.  Empty emoji clears the assignment."""
     book = conn.execute("SELECT id FROM books WHERE id = ?", (book_id,)).fetchone()
     if book is None:
-        raise ValueError(f"book {book_id} not found")
+        raise ValueError(t("book {id} not found", id=book_id))
     clean = (emoji or "").strip()
     if not clean:
         clear_sticker(conn, book_id)
         return
     if len(clean) > 4:
-        raise ValueError("a sticker is one emoji, not a sentence")
+        raise ValueError(t("a sticker is one emoji, not a sentence"))
     with transaction(conn):
         conn.execute(
             "INSERT INTO book_stickers (book_id, emoji, label, assigned_at) "
@@ -300,8 +301,8 @@ def _evaluate(
     catalog = [
         Badge(
             id="first_finish",
-            name="First finish",
-            description="Finish your first book.",
+            name=t("First finish"),
+            description=t("Finish your first book."),
             icon="🌱",
             earned=books_passed >= 1,
             progress=min(books_passed, 1),
@@ -309,8 +310,8 @@ def _evaluate(
         ),
         Badge(
             id="bookworm",
-            name="Bookworm",
-            description="Finish 3 books.",
+            name=t("Bookworm"),
+            description=t("Finish 3 books."),
             icon="🐛",
             earned=books_passed >= 3,
             progress=min(books_passed, 3),
@@ -318,8 +319,8 @@ def _evaluate(
         ),
         Badge(
             id="shelf_hunter",
-            name="Shelf hunter",
-            description="Finish 10 books.",
+            name=t("Shelf hunter"),
+            description=t("Finish 10 books."),
             icon="📚",
             earned=books_passed >= 10,
             progress=min(books_passed, 10),
@@ -327,8 +328,8 @@ def _evaluate(
         ),
         Badge(
             id="century",
-            name="Century club",
-            description="Earn 100 points.",
+            name=t("Century club"),
+            description=t("Earn 100 points."),
             icon="💯",
             earned=points >= 100,
             progress=min(points, 100),
@@ -336,8 +337,8 @@ def _evaluate(
         ),
         Badge(
             id="week_warrior",
-            name="Week warrior",
-            description="Finish a book this week.",
+            name=t("Week warrior"),
+            description=t("Finish a book this week."),
             icon="🔥",
             earned=books_last_week >= 1,
             progress=min(books_last_week, 1),
@@ -345,8 +346,8 @@ def _evaluate(
         ),
         Badge(
             id="perfect_page",
-            name="Perfect page",
-            description="Score 100% on a quiz.",
+            name=t("Perfect page"),
+            description=t("Score 100% on a quiz."),
             icon="⭐",
             earned=perfect_scores >= 1,
             progress=min(perfect_scores, 1),
@@ -357,8 +358,8 @@ def _evaluate(
         catalog.append(
             Badge(
                 id="goal_getter",
-                name="Goal getter",
-                description=f"Reach your {goal.target:g} point goal.",
+                name=t("Goal getter"),
+                description=t("Reach your {goal} point goal.", goal=format_number(goal.target)),
                 icon="🏁",
                 earned=goal_hit,
                 progress=min(points, goal.target),
@@ -469,7 +470,7 @@ def weekly_points(
             {
                 "start": start.isoformat(),
                 "end": end.isoformat(),
-                "label": f"{end.strftime('%b')} {end.day}",
+                "label": format_day(end),
                 "points": float(total or 0.0),
             }
         )
