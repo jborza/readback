@@ -8,7 +8,8 @@ Schema version history (there is no Alembic; ``init_db`` migrates in place):
   and attempts that can describe a book read without a quiz (``kind`` plus a
   nullable ``quiz_id``).
 * v3 — imported book details, diary levels, finish dates, re-reads, notes,
-  diary entries, activity days, settings and the ``point_events`` view.
+  diary entries, activity days, settings, shelf decorations and the
+  ``point_events`` view.
 """
 
 from __future__ import annotations
@@ -129,6 +130,12 @@ CREATE TABLE IF NOT EXISTS book_stickers (
   assigned_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS shelf_decorations (
+  reader_id INTEGER NOT NULL REFERENCES readers(id) ON DELETE CASCADE,
+  decoration TEXT NOT NULL,
+  PRIMARY KEY (reader_id, decoration)
+);
+
 CREATE TABLE IF NOT EXISTS rereads (
   reader_id INTEGER NOT NULL REFERENCES readers(id) ON DELETE CASCADE,
   book_id INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
@@ -210,6 +217,7 @@ TABLES = (
     "activity",
     "diary_entries",
     "settings",
+    "shelf_decorations",
 )
 
 #: Columns added after the MVP, with the ``ALTER TABLE`` type that adds them.

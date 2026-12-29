@@ -35,7 +35,7 @@ from flask import (
     url_for,
 )
 
-from .. import arbookfind, books as books_module, points as points_module
+from .. import arbookfind, bookshelf, books as books_module, points as points_module
 from .. import review as review_module, rewards
 from ..badges import family_badges, shelf
 from ..arbookfind import ArBookFindError
@@ -253,39 +253,14 @@ def create_app(settings: Settings | None = None) -> Flask:
             raise exc
         return summary
 
-    def passed_books(db: sqlite3.Connection, reader_id: int) -> list[dict]:
-        rows = db.execute(
-            "SELECT b.id AS book_id, b.title, b.author, l.points, "
-            "l.created_at, a.correct_answers, a.total_questions, a.kind "
-            "FROM points_ledger l "
-            "JOIN books b ON b.id = l.book_id "
-            "JOIN attempts a ON a.id = l.attempt_id "
-            "WHERE l.reader_id = ? ORDER BY l.created_at DESC, l.id DESC",
-            (reader_id,),
-        ).fetchall()
-        items: list[dict] = []
-        for row in rows:
-            item = dict(row)
-            item["stars"] = (
-                rewards.stars(item["correct_answers"], item["total_questions"])
-                if item["kind"] == "quiz"
-                else 0
-            )
-            items.append(item)
-        return items
-
     @app.get("/reader/<int:reader_id>")
     def reader_home(reader_id: int):
         db = get_db()
         summary = require_reader(db, reader_id)
         quizzes = review_module.list_approved(db)
         books = {book.id: book for book in books_module.list_books(db)}
-        passed = passed_books(db, reader_id)
+        passed = bookshelf.finished(db, reader_id)
         passed_ids = {item["book_id"] for item in passed}
-        quiz_by_book = {quiz.book_id: quiz for quiz in quizzes}
-        for item in passed:
-            quiz = quiz_by_book.get(item["book_id"])
-            item["quiz_id"] = quiz.id if quiz is not None else None
         next_quizzes = [quiz for quiz in quizzes if quiz.book_id not in passed_ids]
         goal = rewards.get_goal(db, reader_id)
         quizzed_book_ids = {
@@ -297,6 +272,9 @@ def create_app(settings: Settings | None = None) -> Flask:
             for book in books.values()
             if book.id not in passed_ids and book.id not in quizzed_book_ids
         ]
+        catalog = rewards.badges_for(db, reader_id)
+        decorations = bookshelf.decorations(catalog, bookshelf.chosen(db, reader_id))
+        placed = [d for d in decorations if d["unlocked"] and d["chosen"]]
         return render_template(
             "reader.html",
             summary=summary,
@@ -306,7 +284,9 @@ def create_app(settings: Settings | None = None) -> Flask:
             passed_ids=passed_ids,
             goal=goal,
             progress=rewards.goal_progress(summary.points_total, goal),
-            badges=shelf(rewards.badges_for(db, reader_id)),
+            badges=shelf(catalog),
+            decorations=decorations,
+            shelf_items=bookshelf.arrange(passed, placed),
             stickers=rewards.stickers_for(db, passed_ids),
             manual_books=manual_books,
         )
@@ -387,6 +367,17 @@ def create_app(settings: Settings | None = None) -> Flask:
                     noun=tn("point", "points", result.points_awarded),
                 ), "success")
         return redirect(url_for("reader_home", reader_id=reader_id))
+
+    @app.post("/reader/<int:reader_id>/shelf")
+    def reader_shelf(reader_id: int):
+        db = get_db()
+        require_reader(db, reader_id)
+        catalog = rewards.badges_for(db, reader_id)
+        unlocked = {
+            d["key"] for d in bookshelf.decorations(catalog, set()) if d["unlocked"]
+        }
+        bookshelf.save(db, reader_id, request.form.getlist("decoration"), unlocked)
+        return redirect(url_for("reader_home", reader_id=reader_id, _anchor="finished"))
 
     @app.get("/attempt/<int:attempt_id>")
     def attempt_result(attempt_id: int):

@@ -1,0 +1,8 @@
+{# The diary smiley, else the quiz stars. #}
+{% macro rating(book) -%}
+  {%- if book.smiley -%}
+    {{ book.smiley }}
+  {%- elif book.stars -%}
+    <span class="stars" aria-hidden="true">{{ '★' * book.stars }}{{ '☆' * (3 - book.stars) }}</span><span class="sr-only">{{ t('{n} out of 3 stars', n=book.stars) }}</span>
+  {%- endif -%}
+{%- endmacro %}

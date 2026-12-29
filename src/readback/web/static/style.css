@@ -997,36 +997,6 @@ form.inline-form:has(#reader-name) button {
   white-space: nowrap;
 }
 
-.finished-list {
-  display: grid;
-  gap: 0.55rem;
-  margin: 1rem 0 1.5rem;
-  padding: 0;
-  list-style: none;
-}
-
-.finished-list li {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.7rem 0.95rem;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--card);
-}
-
-.finished-list .star {
-  color: var(--gold);
-  font-size: 1.1rem;
-  line-height: 1;
-}
-
-.finished-list .when {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 0.84rem;
-}
-
 /* ------------------------------ quiz --------------------------------- */
 
 .quiz-head {
@@ -1810,72 +1780,11 @@ label.choice:has(input:focus-visible) {
   transform: rotate(4deg);
 }
 
-.finished-list li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.35rem 0.9rem;
-  min-width: 0;
-}
-
-.finished-list .finished-main {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  min-width: 0;
-}
-
-.finished-list .finished-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.4rem 0.75rem;
-  min-width: 0;
-}
-
-.finished-list .finished-meta .when {
-  margin-left: 0;
-}
-
-.finished-list .book-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.finished-list .button {
-  margin-top: 0;
-  min-height: 44px;
-  padding: 0.32rem 0.7rem;
-  font-size: 0.82rem;
-}
-
-.finished-list .meta {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .hero-nib {
   width: 92px;
   height: auto;
   margin-left: auto;
   transform: rotate(4deg);
-}
-
-.finished-list .check {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--pass-soft);
-  color: var(--moss);
-  font-size: 0.82rem;
-  font-weight: 800;
 }
 
 .points-line {
@@ -2338,43 +2247,6 @@ input[type="file"]:valid::file-selector-button {
     min-height: 48px;
   }
 
-  /* Finished rows become two rows: stamp + title/author, then the meta line. */
-  .finished-list li {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: start;
-    row-gap: 0.45rem;
-  }
-
-  .finished-list .stamp-finished {
-    grid-row: 1;
-    grid-column: 1;
-    margin-top: 0.05rem;
-  }
-
-  .finished-list .finished-main {
-    grid-row: 1;
-    grid-column: 2;
-  }
-
-  .finished-list .finished-meta {
-    grid-row: 2;
-    grid-column: 2;
-    justify-content: flex-start;
-    gap: 0.4rem 0.7rem;
-  }
-
-  .finished-list .book-title,
-  .finished-list .meta {
-    white-space: normal;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
-  }
-
-  .finished-list .button {
-    min-height: 44px;
-  }
-
   /* Recently-read rows stack into two tidy lines instead of clipping. */
   .log li {
     grid-template-columns: minmax(0, 1fr) auto auto;
@@ -2518,29 +2390,6 @@ input[type="file"]:valid::file-selector-button {
   width: 100%;
   min-height: 48px;
   font-size: 0.98rem;
-}
-
-/* A finished book is an achievement: a hand-stamped "Finished" sticker. */
-.stamp-finished {
-  display: inline-grid;
-  place-items: center;
-  width: 82px;
-  height: 40px;
-  flex: none;
-  border: 2px dashed var(--moss);
-  border-radius: 8px;
-  background: var(--pass-soft);
-  color: var(--pass);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  transform: rotate(-5deg);
-  box-shadow: inset 0 0 0 2px rgba(94, 111, 58, 0.12);
-}
-
-.finished-list li:nth-child(even) .stamp-finished {
-  transform: rotate(4deg);
 }
 
 /* Quiz: a quiet count next to the title, and a thin sticky context bar. */
@@ -3891,6 +3740,161 @@ textarea { padding: .6rem .75rem; border: 2px solid currentColor; border-radius:
 .note-list li { white-space: pre-line; margin-bottom: .5rem; }
 .print-entry { break-inside: avoid; margin-bottom: 1.5rem; }
 .print-entry dd { white-space: pre-line; margin: 0 0 .5rem; }
+/* ------------------------------ bookshelf ---------------------------- */
+
+/* Each item draws its own stretch of plank. Items grow to fill their row, and
+   Nib's slot takes what is left of the last one, so every plank is full width. */
+.bookshelf {
+  --stand: 9.75rem;
+  --plank: 1.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  margin: 1rem 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.bookshelf li {
+  display: flex;
+  flex: 1 0 auto;
+  justify-content: center;
+  height: calc(var(--stand) + var(--plank));
+  margin: 0 -0.5px; /* hides hairline seams between stretches of plank */
+  padding-bottom: var(--plank);
+  box-shadow:
+    inset 0 -4px 0 var(--bark),
+    inset 0 calc(3px - var(--plank)) 0 var(--leather),
+    inset 0 calc(-1 * var(--plank)) 0 var(--bark);
+}
+
+.bookshelf .last-slot { flex-grow: 999; justify-content: space-between; }
+
+.slot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.bookshelf a {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  border-radius: var(--r-sm);
+  text-decoration: none;
+}
+
+.cover-slot { width: 6.5rem; }
+.cover-slot a { justify-content: center; width: 6rem; }
+.spine-slot { width: 3.25rem; }
+.decor-slot { width: 5rem; }
+.decor-slot img { width: 4.5rem; height: 6rem; object-fit: contain; object-position: bottom; }
+.shelf-nib { align-self: flex-end; width: 5rem; height: auto; margin: 0 0 -0.4rem auto; }
+
+.shelf-cover {
+  width: 6rem;
+  height: 8.5rem;
+  object-fit: contain;
+  object-position: bottom;
+  border-radius: 6px;
+}
+
+.cover-sticker {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.2rem;
+  font-size: 1.4rem;
+  transform: rotate(10deg);
+}
+
+.drawn-cover {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 5.75rem;
+  height: 8.5rem;
+  padding: 0.5rem 0.4rem;
+  overflow: hidden;
+  border: 2px solid var(--leather);
+  border-radius: 6px 10px 6px 6px;
+  background: var(--card-warm);
+  color: var(--ink);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.drawn-title, .drawn-author {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.drawn-title {
+  -webkit-line-clamp: 3;
+  font-family: var(--font-head);
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+.drawn-author { -webkit-line-clamp: 2; color: var(--muted); font-size: 0.75rem; line-height: 1.2; }
+.drawn-sticker { margin-top: auto; font-size: 1.3rem; line-height: 1; }
+
+.spine {
+  justify-content: center;
+  align-items: center !important;
+  width: 3rem;
+  height: 8.5rem;
+  padding: 0.5rem 0;
+  color: var(--card);
+  font-family: var(--font-head);
+  font-size: 0.85rem;
+}
+
+.spine:hover { color: var(--card); }
+.spine-0 { background: var(--leather); }
+.spine-1 { background: var(--moss); }
+.spine-2 { background: var(--ember-cta); }
+
+.spine-title {
+  max-height: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+
+.shelf-mark {
+  position: absolute;
+  top: calc(100% + 0.2rem);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 0.35rem;
+  border-radius: var(--r-pill);
+  background: var(--card);
+  font-size: 0.85rem;
+  line-height: 1.35rem;
+  white-space: nowrap;
+}
+
+.shelf-mark .stars { font-size: inherit; letter-spacing: 0; }
+.spine-slot .shelf-mark { padding: 0 0.1rem; font-size: 0.75rem; }
+.shelf-count { margin: 0 0 1rem; text-align: center; color: var(--muted); font-weight: 700; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bookshelf a { transition: transform 0.2s var(--ease-cozy); }
+  .bookshelf a:hover, .bookshelf a:focus-visible, .bookshelf a:active {
+    transform: translateY(-0.4rem);
+  }
+}
+
+.decorate summary { min-height: 44px; padding: 0.6rem 0; cursor: pointer; font-weight: 700; }
+.decorate ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.5rem; padding: 0; list-style: none; }
+.decorate li, .decorate label { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; }
+.decorate input { width: auto; }
+.decorate img { width: 2.5rem; height: 3.1rem; flex: none; }
+.decorate .locked img { filter: brightness(0); opacity: 0.25; }
+.decorate .locked { color: var(--muted); font-size: 0.85rem; }
+
 @media print {
   .site-header, .site-footer, .skip-link, .no-print, .flashes { display: none !important; }
   body { background: #fff !important; }

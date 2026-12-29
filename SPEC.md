@@ -46,6 +46,14 @@ Readback generates original questions. It never copies proprietary quiz content.
   `finished`, `reread`), `/reader/<id>/diary/print`, `/covers/<name>`,
   `/pictures/<name>`.
 
+## Bookshelf (unreleased)
+
+- The reader page shows finished books as covers on shelves, newest first
+  (`bookshelf.py`). The book page adds the annotation, points and stars.
+- Badges unlock shelf decorations. Unlocks are derived from badges; only the
+  child's choice is stored, in `shelf_decorations`.
+- Route: `POST /reader/<id>/shelf`.
+
 ## Stack
 
 - Python 3.10+
@@ -419,7 +427,7 @@ Server-rendered forms only. Core flows must work with JavaScript disabled.
 
 ```
 GET  /                                  dashboard: readers, points, recent attempts
-GET  /reader/<int:reader_id>            reader home: goal, badges, quizzes, finished books
+GET  /reader/<int:reader_id>            reader home: goal, badges, quizzes, bookshelf
 POST /reader/<int:reader_id>/manual     log a finished book with no quiz
 GET  /reader/<int:reader_id>/quiz/<int:quiz_id>    quiz form
 POST /reader/<int:reader_id>/quiz/<int:quiz_id>    submit answers

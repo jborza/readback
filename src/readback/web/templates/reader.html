@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_rating.html" import rating with context %}
 {% block title %}{{ summary.name }} · Readback{% endblock %}
 {% block content %}
 <p class="crumbs"><a href="{{ url_for('dashboard') }}">{{ t("Readers") }}</a> / {{ summary.name }}</p>
@@ -85,29 +86,49 @@
 {% endif %}
 
 <h2 id="finished">{{ t("Books you finished") }}</h2>
-{% if passed %}
-  <ul class="finished-list">
-    {% for item in passed %}
-      <li>
-        <span class="stamp-finished" aria-hidden="true">{{ t("Finished") }}</span>
-        <span class="book-sticker" aria-hidden="true">{{ stickers[item.book_id].emoji if item.book_id in stickers else "📗" }}</span>
-        <div class="finished-main">
-          <a class="book-title" href="{{ url_for('book_page', reader_id=summary.reader_id, book_id=item.book_id) }}">{{ item.title }}</a>
-          <span class="meta">{{ t('by {author}', author=item.author) }}</span>
-          {% if item.stars %}
-            <span class="stars" aria-label="{{ t('{n} out of 3 stars', n=item.stars) }}">{{ '★' * item.stars }}{{ '☆' * (3 - item.stars) }}</span>
-          {% endif %}
+{# Nib shares the last item's cell, so he never wraps onto a shelf alone. #}
+{% set nib %}<img class="shelf-nib" src="{{ url_for('static', filename='nib.svg') }}" alt="">{% endset %}
+<ul class="bookshelf">
+  {% for item in shelf_items %}
+    {% if item.book %}
+      {% set book = item.book %}
+      {% set sticker = stickers[book.book_id] %}
+      {% set href = url_for('book_page', reader_id=summary.reader_id, book_id=book.book_id) %}
+      <li{% if loop.last %} class="last-slot"{% endif %}>
+        <div class="slot {{ 'spine-slot' if book.spine else 'cover-slot' }}">
+        {% if book.spine %}
+          <a class="spine spine-{{ book.book_id % 3 }}" href="{{ href }}"><span class="spine-title">{{ book.title }}</span></a>
+        {% elif book.cover %}
+          <a href="{{ href }}">
+            <img class="shelf-cover" src="{{ url_for('stored_file', kind='covers', name=book.cover) }}" alt="">
+            <span class="sr-only">{{ book.title }}</span>
+            {% if sticker.custom %}<span class="cover-sticker" aria-hidden="true">{{ sticker.emoji }}</span>{% endif %}
+          </a>
+        {% else %}
+          <a href="{{ href }}">
+            <span class="drawn-cover">
+              <span class="drawn-title">{{ book.title }}</span>
+              <span class="drawn-author">{{ book.author }}</span>
+              <span class="drawn-sticker" aria-hidden="true">{{ sticker.emoji }}</span>
+            </span>
+          </a>
+        {% endif %}
+        {% if book.smiley or book.stars %}<span class="shelf-mark">{{ rating(book) }}</span>{% endif %}
         </div>
-        <div class="finished-meta">
-          <span class="points-tag">{{ t('{points} pts', points=item.points|points) }}</span>
-          <time class="when">{{ item.created_at|short_date }}</time>
-          {% if item.quiz_id %}
-            <a class="button secondary" href="{{ url_for('quiz_form', reader_id=summary.reader_id, quiz_id=item.quiz_id) }}">{{ t("Take it again") }}</a>
-          {% endif %}
-        </div>
+        {% if loop.last %}{{ nib }}{% endif %}
       </li>
-    {% endfor %}
-  </ul>
+    {% else %}
+      <li{% if loop.last %} class="last-slot"{% endif %}>
+        <div class="slot decor-slot"><img src="{{ url_for('static', filename='decor/' ~ item.decoration.key ~ '.svg') }}" alt="{{ t(item.decoration.name) }}"></div>
+        {% if loop.last %}{{ nib }}{% endif %}
+      </li>
+    {% endif %}
+  {% else %}
+    <li class="last-slot" aria-hidden="true">{{ nib }}</li>
+  {% endfor %}
+</ul>
+{% if passed %}
+  <p class="shelf-count">{{ passed|length }} {{ tn('book', 'books', passed|length) }}</p>
 {% else %}
   <p class="empty empty-inline">
     <span>{{ t("Nothing here yet. Your first finished book lands on this shelf.") }}</span>
@@ -118,6 +139,26 @@
     {% endif %}
   </p>
 {% endif %}
+
+<details id="shelf" class="decorate">
+  <summary>{{ t("Decorate my shelf") }}</summary>
+  <form method="post" action="{{ url_for('reader_shelf', reader_id=summary.reader_id) }}">
+    <ul>
+      {% for d in decorations %}
+        <li class="{{ 'unlocked' if d.unlocked else 'locked' }}">
+          {% set picture = url_for('static', filename='decor/' ~ d.key ~ '.svg') %}
+          {% if d.unlocked %}
+            <label><input type="checkbox" name="decoration" value="{{ d.key }}"{% if d.chosen %} checked{% endif %}> <img src="{{ picture }}" alt=""> {{ t(d.name) }}</label>
+          {% else %}
+            <img src="{{ picture }}" alt="">
+            <span><strong>{{ t(d.name) }}</strong><br>{{ d.badge.icon }} {{ d.badge.name }}: {{ d.badge.description }}</span>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    <button type="submit" class="secondary">{{ t("Save") }}</button>
+  </form>
+</details>
 
 {% if manual_books %}
 <h2 id="log">{{ t("Read a book without a quiz?") }}</h2>

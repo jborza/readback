@@ -1,11 +1,11 @@
 # Readback po slovensky: plan
 
-Status on 29. 12. 2026: **phases 1–4 and 7 are built; 5, 6, 8 and 9 are not.** Lines marked
+Status on 29. 12. 2026: **phases 1–4 and 7–9 are built; 5, 6 and 10 are not.** Lines marked
 **Default** are choices made for you; change any of them before building that phase.
 
 ## Where to continue
 
-- **Next:** phase 8 (Bookshelf), then 9, 5, 6 (see Order).
+- **Next:** phase 5 (Bingo), then 6 (see Order). Phases 8 and 9 are on `004-bookshelf`.
 - **Branch:** phases 2–4 are in commit `0709532` (release 0.3.0) on
   `002-books-diary-badges`, **not merged into `main`**. Start new work from that branch,
   or merge it first. Phase 1 is in `main`.
@@ -42,8 +42,8 @@ Quizzes are a bonus, drafted by a local model.
 | 2 | Add book by link | done, on branch | Diary and bingo need good book data |
 | 3 | Diary and notes | done, on branch | Main new feature for the child |
 | 4 | Badges | done, on branch (38 badges) | Uses diary data |
-| 8 | Bookshelf | not started | Next; uses the covers from phase 2 |
-| 9 | Shelf decorations | not started | After phase 4: badges unlock them; needs the bookshelf (phase 8) |
+| 8 | Bookshelf | done, on branch | Uses the covers from phase 2 |
+| 9 | Shelf decorations | done, on branch | Badges unlock them |
 | 5 | Bingo | not started | Uses book data and finished books |
 | 6 | Quizzes per book | not started | Least important; needs an experiment first |
 | 7 | Parent lock | done | Small and independent; can be done at any time |
@@ -393,7 +393,7 @@ Done when: after "Lock", `/parent` asks for the PIN again, and a sixth guess is 
 
 ## 8. Bookshelf of read books
 
-**Status: Not started, next to build. Covers already exist (phase 2).**
+**Status: Done (not in `main`).**
 
 The child's finished books are shown as covers standing on wooden shelves, replacing
 today's "Books you finished" list.
@@ -427,7 +427,7 @@ Done when: a finished book appears on the shelf, and clicking it opens its detai
 
 ## 9. Shelf decorations
 
-**Status: Not started.**
+**Status: Done (not in `main`). The trophy comes with phase 5.**
 
 Earning badges unlocks things to put on the bookshelf, in the spirit of the Gleamry
 screenshot: a globe, plants and books standing spine-out between the covers.

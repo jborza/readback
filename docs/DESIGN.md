@@ -134,7 +134,7 @@ Where accent is allowed:
 - **State:** `.badge-pass`, `.badge-fail`, `.badge-draft`, `.badge-none`;
   `.review-question:target` (ring and "viewing" tag); the rail `:has()` highlight;
   the 3px `--focus-ring` outline at 2px offset; the conic-gradient `.score-ring`
-  (moss for pass, ember for missed); the 7px `.meter` fill; `.stamp-finished`.
+  (moss for pass, ember for missed); the 7px `.meter` fill.
 - **Subtle card carrier:** a reader's colour identity belongs in a small mark —
   a corner dot or medallion, a top-edge notch, a ≤2px inset rule, or the
   horizontal `.spine-strip` of finished books under a reader card. Those are
@@ -169,7 +169,7 @@ sentence (`.lede`), which already carries it.
 
 Uppercase marks that are allowed are **state attached to a thing**, not section
 scaffolding: `.brand-sub` ("a cozy shelf", part of the wordmark), the `.badge`
-family, `.card-flag` ("Up next"), `.stamp-finished` ("Finished"), `.quiz-count`.
+family, `.card-flag` ("Up next"), `.quiz-count`.
 Each names a state or a brand, and each sits with the element it describes.
 
 Resolved 2026-10-19: no `.eyebrow` kicker remains in any template, and the
@@ -227,10 +227,19 @@ keys off it today; the split is carried by structure and copy.
 | Density | Airy; one idea per screen; hero art with Nib (`.nook-hero`, `.reader-hero`) | Denser and scannable; rail beside editable questions; counts as plain numbers on rules (`.counts`), never clickable chips |
 | Copy | Second person, playful: "Who's reading today?", "Take your time, …", "Ask a grown-up for a new book" | Imperative, explains consequences: "Approve publishes the whole quiz to every reader's shelf" |
 | Action priority | Exactly one primary action per card or screen. Reader cards are whole-card links (`.reader-card`) with the focus ring on the card. The first unpassed book is `.book-card.primary`: 84×108 cover, 2px ember border, 48px full-width "Take quiz". Other cards keep a quiet button. | The review queue leads the page as `.review-callout` with one filled "Review" button per draft. Parent reader cards are static articles with one "View shelf" link. Destructive actions are behind `<details class="confirm-delete">`. Approve/reject live in their own `.decision-card`. |
-| Identity | Avatar initial, gold points pill, `.spine-strip` shelf marks, `.stamp-finished` stickers, score ring | Same marks, calmer: moss secondary buttons, dashed borders, no decorative lift on reader cards |
+| Identity | Avatar initial, gold points pill, `.spine-strip` shelf marks, bookshelf, score ring | Same marks, calmer: moss secondary buttons, dashed borders, no decorative lift on reader cards |
 
 Shared components keep one name and one behaviour on both surfaces. Do not fork
 a button, badge, or card per surface; adjust copy and emphasis instead.
+
+### Bookshelf
+
+`.bookshelf` is wrapping flex. Each item draws its own stretch of plank with
+inset shadows (`--leather` with `--bark` edges; no gradients or textures), and
+items grow so planks span the row. Books lift only when the device does not ask
+for reduced motion. Every fourth book (by id) stands spine-out on `--leather`,
+`--moss` or `--ember-cta` with `--card` text. Decorations are our own SVGs in
+`static/decor/`; a locked one is the same file darkened.
 
 ## 7. Audit batch (2026-10-19)
 

@@ -827,7 +827,8 @@ def test_slovak_reader_page_counts_points(sk, points, shown):
     assert '<html lang="sk">' in text
     assert "Polička: Ada" in text
     today = datetime.now(timezone.utc)
-    assert f"{today.day}. {today.month}. {today.year}" in text
+    book_page = client.get(f"/reader/{reader}/book/{book}").get_data(as_text=True)
+    assert f"{today.day}. {today.month}. {today.year}" in book_page
 
 
 def test_slovak_child_flow(sk):

@@ -8,9 +8,14 @@ project uses semantic versioning.
 ### Added
 
 - **Lock button** in the parent area when a PIN is set.
+- **Bookshelf** on the reader page: covers with a smiley or stars, drawn covers
+  for books without one, and some books spine-out.
+- **Shelf decorations** unlocked by badges, chosen by the child.
 
 ### Changed
 
+- The bookshelf replaces the "Books you finished" list. Points, date and "Take it
+  again" are on the book's page, which also shows the annotation.
 - After 5 wrong PINs, further guesses are refused for 5 minutes.
 - Changing the PIN locks open sessions. Browsers unlocked before this upgrade
   have to enter the PIN once more.

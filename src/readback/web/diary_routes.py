@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from flask import abort, current_app, flash, redirect, render_template, request, url_for
 
-from .. import books as books_module, diary, files, points as points_module
+from .. import bookshelf, books as books_module, diary, files, points as points_module
+from .. import review as review_module
 from ..i18n import format_number, t, tn
 from ..models import local_day, today
 
@@ -52,8 +53,12 @@ def register(app, get_db) -> None:
         has_quiz = db.execute(
             "SELECT 1 FROM quizzes WHERE book_id = ?", (book_id,)
         ).fetchone()
+        done = next(iter(bookshelf.finished(db, reader_id, book_id)), None)
+        quizzes = review_module.list_approved(db, book_id)
         return render_template(
             "book_page.html",
+            done=done,
+            quiz_id=quizzes[0].id if quizzes else None,
             summary=summary,
             book=book,
             level=level,

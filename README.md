@@ -32,6 +32,8 @@ content, and it never contacts Renaissance Learning services.
   report per reader.
 - Logs a finished book that has no quiz, so read-alouds and picture books still
   count toward the log (points once per book, same ledger).
+- Shows each reader's finished books as covers on a wooden shelf, which they can
+  decorate with things their badges unlock.
 - Serves a small server-rendered web interface with no JavaScript required.
 - Gives readers a playful shelf and parents a calmer review queue, with tap-friendly
   layouts down to phone widths.

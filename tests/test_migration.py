@@ -224,3 +224,21 @@ def test_v2_database_gains_v3_without_losing_anything(tmp_path):
     assert (summary.points_total, summary.books_passed) == (points_before, 1)
     assert conn.execute("SELECT diary_level FROM readers").fetchone()[0] == 2
     conn.close()
+
+
+def test_shelf_decorations_table_is_added_and_follows_the_reader(tmp_path):
+    from readback.db import connect, init_db
+
+    conn = connect(tmp_path / "old.db")
+    init_db(conn)
+    conn.executescript("DROP TABLE shelf_decorations;")
+    conn.execute("INSERT INTO readers (name, created_at) VALUES ('Ada', 'x')")
+    conn.execute("INSERT INTO books (title, points, created_at) VALUES ('B', 3, 'x')")
+    conn.commit()
+    init_db(conn)
+    assert conn.execute("SELECT COUNT(*) FROM readers").fetchone()[0] == 1
+    assert conn.execute("SELECT points FROM books").fetchone()[0] == 3
+    conn.execute("INSERT INTO shelf_decorations VALUES (1, 'plant')")
+    conn.execute("DELETE FROM readers")
+    assert conn.execute("SELECT COUNT(*) FROM shelf_decorations").fetchone()[0] == 0
+    conn.close()

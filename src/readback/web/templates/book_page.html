@@ -1,13 +1,24 @@
 {% extends "base.html" %}
+{% from "_rating.html" import rating with context %}
 {% block title %}{{ book.title }} · Readback{% endblock %}
 {% block content %}
 <p class="crumbs"><a href="{{ url_for('dashboard') }}">{{ t("Readers") }}</a> / <a href="{{ url_for('reader_home', reader_id=summary.reader_id) }}">{{ summary.name }}</a> / {{ book.title }}</p>
 <h1>{{ book.title }}</h1>
 {% if book.author %}<p class="byline">{{ t('by {author}', author=book.author) }}</p>{% endif %}
 {% if book.cover %}<img class="cover" src="{{ url_for('stored_file', kind='covers', name=book.cover) }}" alt="{{ t('Cover') }}">{% endif %}
+{% if book.summary %}
+  <h2>{{ t("About the book") }}</h2>
+  <p>{{ book.summary }}</p>
+{% endif %}
 
 <h2 id="finish">{{ t("Finished") }}</h2>
 {% if finish.finished %}
+  {% if done %}
+    <p>{{ done.day|short_date }} · {{ t('{points} pts', points=done.points|points) }}
+      {% if done.stars %}· <span class="stars" aria-hidden="true">{{ '★' * done.stars }}{{ '☆' * (3 - done.stars) }}</span><span class="sr-only">{{ t('{n} out of 3 stars', n=done.stars) }}</span>{% endif %}
+      {% if done.smiley %}· {{ rating(done) }}{% endif %}</p>
+    {% if quiz_id %}<p><a class="button secondary" href="{{ url_for('quiz_form', reader_id=summary.reader_id, quiz_id=quiz_id) }}">{{ t("Take it again") }}</a></p>{% endif %}
+  {% endif %}
   <form method="post" action="{{ url_for('book_finished', reader_id=summary.reader_id, book_id=book.id) }}" class="inline-form">
     <label for="finish-date">{{ t("Date finished") }}</label>
     <input id="finish-date" type="date" name="date" value="{{ finish.day }}" max="{{ today }}" required>
