@@ -10,10 +10,13 @@ patch either ``readback.web.app.generate_quiz`` or the underlying
 from __future__ import annotations
 
 import csv
+import hmac
 import json
 import secrets
 import sqlite3
 import tempfile
+import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -50,6 +53,8 @@ from ..quiz.validate import validate_quiz
 DEFAULT_QUESTIONS = 5
 MAX_QUESTIONS = 20
 PARENT_UNLOCK_PATH = "/parent/unlock"
+PIN_ATTEMPTS = 5
+PIN_WAIT_SECONDS = 5 * 60
 EXPORT_FILENAME = "reading-log.csv"
 
 
@@ -123,7 +128,9 @@ def create_app(settings: Settings | None = None) -> Flask:
         """Keep the digits as given, with the language's decimal mark."""
         return str(value).replace(".", ",") if settings.lang == "sk" else str(value)
 
-    app.jinja_env.globals.update(t=t, tn=tn, lang=settings.lang)
+    app.jinja_env.globals.update(
+        t=t, tn=tn, lang=settings.lang, has_pin=bool(settings.parent_pin)
+    )
 
     def get_db() -> sqlite3.Connection:
         if "db" not in g:
@@ -150,6 +157,19 @@ def create_app(settings: Settings | None = None) -> Flask:
     # Parent PIN gate
     # ------------------------------------------------------------------ #
 
+    # The unlock is tied to the PIN it was made with, so changing the PIN locks it.
+    # A keyed hash, because the browser can read what is in its session cookie.
+    unlock_mark = hmac.new(
+        app.secret_key.encode(), settings.parent_pin.encode(), "sha256"
+    ).hexdigest()
+    # Counted for the whole installation, so clearing cookies does not reset it.
+    pin_guard = threading.Lock()
+    wrong_pins = 0
+    locked_until = 0.0
+
+    def is_unlocked() -> bool:
+        return session.get("parent_unlocked") == unlock_mark
+
     @app.before_request
     def require_parent_pin():
         path = request.path.rstrip("/") or "/"
@@ -159,13 +179,13 @@ def create_app(settings: Settings | None = None) -> Flask:
             return None
         if path == PARENT_UNLOCK_PATH:
             return None
-        if session.get("parent_unlocked"):
+        if is_unlocked():
             return None
         return redirect(url_for("parent_unlock"))
 
     @app.get(PARENT_UNLOCK_PATH)
     def parent_unlock():
-        if not settings.parent_pin or session.get("parent_unlocked"):
+        if not settings.parent_pin or is_unlocked():
             return redirect(url_for("parent_index"))
         return render_template("unlock.html")
 
@@ -173,12 +193,35 @@ def create_app(settings: Settings | None = None) -> Flask:
     def parent_unlock_submit():
         if not settings.parent_pin:
             return redirect(url_for("parent_index"))
+        nonlocal wrong_pins, locked_until
         pin = (request.form.get("pin") or "").strip()
-        if pin and secrets.compare_digest(pin, settings.parent_pin):
-            session["parent_unlocked"] = True
+        # One guess at a time, or parallel requests would slip past the limit.
+        with pin_guard:
+            waiting = time.monotonic() < locked_until
+            correct = not waiting and hmac.compare_digest(
+                pin.encode(), settings.parent_pin.encode()
+            )
+            if correct:
+                wrong_pins = 0
+            elif not waiting:
+                wrong_pins += 1
+                if wrong_pins >= PIN_ATTEMPTS:
+                    wrong_pins = 0
+                    locked_until = time.monotonic() + PIN_WAIT_SECONDS
+                    waiting = True
+        if correct:
+            session["parent_unlocked"] = unlock_mark
             return redirect(url_for("parent_index"))
+        if waiting:
+            flash(t("Too many wrong PINs. Wait 5 minutes and try again."), "error")
+            return render_template("unlock.html"), 429
         flash(t("That PIN is not correct."), "error")
         return render_template("unlock.html"), 401
+
+    @app.post("/parent/lock")
+    def parent_lock():
+        session.pop("parent_unlocked", None)
+        return redirect(url_for("dashboard"))
 
     # ------------------------------------------------------------------ #
     # Dashboard

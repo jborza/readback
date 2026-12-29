@@ -205,6 +205,10 @@ it by ISBN first, then by title and author, and updates the existing row.
 The parent pages require a PIN only when `READBACK_PARENT_PIN` is set. The
 reader pages and the dashboard are always open.
 
+"Lock" in the parent area locks that browser again, and changing the PIN locks all
+of them. After 5 wrong PINs nobody can unlock for 5 minutes (restarting Readback
+clears this), so a child guessing can also keep a parent out that long.
+
 ## Books by link
 
 On `/parent/books`, paste the address of a book page from databazeknih.cz or

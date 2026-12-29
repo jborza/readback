@@ -3,6 +3,22 @@
 All notable changes to Readback. The format follows Keep a Changelog and the
 project uses semantic versioning.
 
+## [Unreleased]
+
+### Added
+
+- **Lock button** in the parent area when a PIN is set.
+
+### Changed
+
+- After 5 wrong PINs, further guesses are refused for 5 minutes.
+- Changing the PIN locks open sessions. Browsers unlocked before this upgrade
+  have to enter the PIN once more.
+
+### Fixed
+
+- A PIN guess with non-ASCII characters no longer causes a server error.
+
 ## [0.3.0] — 2026-12-29
 
 ### Added

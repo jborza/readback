@@ -449,6 +449,12 @@ Parent routes require the PIN when `READBACK_PARENT_PIN` is set. Use a session
 flag set by a `POST /parent/unlock` form. Redirect unauthenticated requests to
 `/parent/unlock`.
 
+- `POST /parent/lock` forgets the unlock in that browser; the parent area shows a
+  "Lock" button when a PIN is set.
+- After 5 wrong PINs, every guess is refused (429) for 5 minutes. The count is kept
+  by the server for the whole installation, in memory, so a restart clears it.
+- The session flag is a keyed hash of the PIN, so changing the PIN locks open sessions.
+
 The UI is warm, plain, and readable: one stylesheet, no icon fonts, no external
 CDN requests, mobile width works at 360px. Do not ship a dark neon theme.
 

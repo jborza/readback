@@ -706,6 +706,82 @@ def test_parent_posts_are_gated_too(tmp_path):
     assert response.headers["Location"].endswith("/parent/unlock")
 
 
+def pin_app(tmp_path, **overrides):
+    overrides.setdefault("parent_pin", "2468")
+    return create_app(build_settings(tmp_path, **overrides))
+
+
+def guess(client, pin):
+    return client.post("/parent/unlock", data={"pin": pin})
+
+
+def test_lock_button_forgets_the_unlock(tmp_path):
+    client = pin_app(tmp_path).test_client()
+    assert "/parent/lock" not in client.get("/parent/unlock").get_data(as_text=True)
+    guess(client, "2468")
+    assert 'action="/parent/lock"' in client.get("/parent").get_data(as_text=True)
+
+    assert client.post("/parent/lock").status_code == 302
+    assert client.get("/parent").headers["Location"].endswith("/parent/unlock")
+
+
+def test_no_lock_button_without_a_pin(client):
+    assert "/parent/lock" not in client.get("/parent").get_data(as_text=True)
+
+
+def test_five_wrong_pins_make_everyone_wait(tmp_path, monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr("time.monotonic", lambda: now[0])
+    app = pin_app(tmp_path)
+    for _ in range(4):
+        assert guess(app.test_client(), "1111").status_code == 401
+    fifth = guess(app.test_client(), "1111")
+    assert fifth.status_code == 429
+    assert "Wait 5 minutes" in fifth.get_data(as_text=True)
+
+    # A fresh browser with the right PIN is refused too.
+    client = app.test_client()
+    now[0] += 299
+    assert guess(client, "2468").status_code == 429
+    assert client.get("/parent").status_code == 302
+    now[0] += 2
+    assert guess(client, "2468").status_code == 302
+
+
+def test_right_pin_resets_the_count(tmp_path):
+    client = pin_app(tmp_path).test_client()
+    for _ in range(2):
+        for _ in range(4):
+            assert guess(client, "1111").status_code == 401
+        assert guess(client, "2468").status_code == 302
+        client.post("/parent/lock")
+
+
+def test_changing_the_pin_locks_open_sessions(tmp_path):
+    old = pin_app(tmp_path).test_client()
+    guess(old, "2468")
+    cookie = old.get_cookie("session").value
+
+    for pin, status in (("2468", 200), ("1357", 302)):
+        client = pin_app(tmp_path, parent_pin=pin).test_client()
+        client.set_cookie("session", cookie)
+        assert client.get("/parent").status_code == status
+
+
+def test_non_ascii_guess_is_just_wrong(tmp_path):
+    assert guess(pin_app(tmp_path).test_client(), "č").status_code == 401
+
+
+def test_slovak_lock_and_wait_texts(tmp_path):
+    client = pin_app(tmp_path, lang="sk").test_client()
+    guess(client, "2468")
+    assert "Zamknúť" in client.get("/parent").get_data(as_text=True)
+    client.post("/parent/lock")
+    for _ in range(5):
+        response = guess(client, "0")
+    assert "Počkajte 5 minút" in response.get_data(as_text=True)
+
+
 # --------------------------------------------------------------------------- #
 # static assets and templates
 # --------------------------------------------------------------------------- #

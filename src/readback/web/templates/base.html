@@ -21,6 +21,11 @@
     <nav class="site-nav" aria-label="{{ t('Main') }}">
       <a href="{{ url_for('dashboard') }}"{% if not in_parent %} class="active" aria-current="page"{% endif %}>{{ t("Readers") }}</a>
       <a href="{{ url_for('parent_index') }}"{% if in_parent %} class="active" aria-current="page"{% endif %}><svg class="nav-lock" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>{{ t("Parent area") }}</a>
+      {% if has_pin and in_parent and request.path.rstrip('/') != '/parent/unlock' %}
+        <form method="post" action="{{ url_for('parent_lock') }}">
+          <button type="submit" class="secondary small">{{ t("Lock") }}</button>
+        </form>
+      {% endif %}
     </nav>
   </header>
 

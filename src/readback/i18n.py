@@ -212,6 +212,8 @@ SK: dict = {
     "PIN": "PIN",
     "Unlock": "Odomknúť",
     "That PIN is not correct.": "Nesprávny PIN.",
+    "Too many wrong PINs. Wait 5 minutes and try again.": "Priveľa nesprávnych pokusov. Počkajte 5 minút a skúste to znova.",
+    "Lock": "Zamknúť",
     "Review quizzes and manage the shelf": "Kontrola kvízov a správa poličky",
     "Approve drafts before readers see them, add readers, and keep the book list and reading log current.": "Schvaľujte koncepty skôr, než ich uvidia deti, pridávajte čitateľov a udržiavajte zoznam kníh a čitateľský záznam aktuálny.",
     "Drafts to review": "Koncepty na kontrolu",
