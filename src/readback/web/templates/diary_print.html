@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ t("{name}'s reading diary", name=summary.name) }}{% endblock %}
+{% block content %}
+<p class="crumbs no-print"><a href="{{ url_for('reader_home', reader_id=summary.reader_id) }}">{{ summary.name }}</a></p>
+<h1>{{ t("{name}'s reading diary", name=summary.name) }}</h1>
+{% for entry in entries %}
+  <section class="print-entry">
+    <h2>{{ entry.title }}{% if entry.author %} — {{ entry.author }}{% endif %}</h2>
+    <p>
+      {{ entry.smiley }}
+      {% if entry.difficulty %} · {{ t(difficulties[entry.difficulty]) }}{% endif %}
+      {% if entry.finished_on %} · {{ entry.finished_on|short_date }}{% endif %}
+      {% if entry.recommend is not none %} · {{ t("Would recommend it") if entry.recommend else t("Would not recommend it") }}{% endif %}
+    </p>
+    <dl>
+      {% for name, label, level in fields %}
+        {% if entry[name] %}<dt><strong>{{ t(label) }}</strong></dt><dd>{{ entry[name] }}</dd>{% endif %}
+      {% endfor %}
+    </dl>
+    {% if entry.picture %}<img class="diary-picture" src="{{ url_for('stored_file', kind='pictures', name=entry.picture) }}" alt="{{ t('Picture from the story') }}">{% endif %}
+  </section>
+{% else %}
+  <p class="empty">{{ t("No diary entries yet.") }}</p>
+{% endfor %}
+{% endblock %}

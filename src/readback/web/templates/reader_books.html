@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Notes and diary") }} · Readback{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('dashboard') }}">{{ t("Readers") }}</a> / <a href="{{ url_for('reader_home', reader_id=summary.reader_id) }}">{{ summary.name }}</a></p>
+<h1>{{ t("Notes and diary") }}</h1>
+<ul class="links">
+  {% for book in books %}
+    <li><a href="{{ url_for('book_page', reader_id=summary.reader_id, book_id=book.id) }}">{{ book.title }}{% if book.author %} — {{ book.author }}{% endif %}</a></li>
+  {% endfor %}
+</ul>
+<p><a href="{{ url_for('diary_print', reader_id=summary.reader_id) }}">{{ t("Print the whole diary") }}</a></p>
+{% endblock %}

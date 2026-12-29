@@ -28,6 +28,7 @@ Quizzes are a bonus, drafted by a local model.
 | 4 | Badges | Uses diary data |
 | 5 | Bingo | Uses book data and finished books |
 | 6 | Quizzes per book | Least important; needs an experiment first |
+| 7 | Parent lock | Small and independent; can be done at any time |
 
 ## 1. Slovak and English
 
@@ -56,7 +57,7 @@ diacritics render in the bundled fonts.
 Example: `https://www.databazeknih.cz/prehled-knihy/zvireci-agenti-novi-kamaradi-462723`
 
 Decided: several book sites are supported, each with its own processor. First
-databazeknih.cz and martinus.sk.
+databazeknih.cz, martinus.sk and pantarhei.sk.
 
 Flow: parent pastes the link in `/parent/books` → Readback picks the processor by the
 link's address → it fetches that one page →
@@ -94,6 +95,27 @@ New book fields: `cover`, `genres`, `year`, `pages`, `series` (optional), `sourc
 **Not checked yet.** Before writing its processor: look at a sample book page for the
 available fields, and read `robots.txt` and the terms of use. A Slovak annotation and
 page count would be useful if present.
+
+### pantarhei.sk
+
+Example: `https://www.pantarhei.sk/719695-doba-ladova-nove-dobrodruzstva`
+
+**The site blocks automated requests.** A test fetch of this page was refused by its
+Cloudflare protection (HTTP 403, "you have been blocked"), so Readback would likely be
+refused too. `robots.txt` does not forbid book pages, but Readback will not disguise
+itself as a browser to get around the block. The page's fields are therefore unchecked.
+
+So this processor works from a **saved page**: the parent opens the book in their own
+browser, saves it (Save page as, HTML only) and uploads the file in `/parent/books`.
+The same preview follows. Size limit; scripts in the file are never run or shown.
+The cover may be refused as well; then the parent uploads a picture of it.
+
+Before building: save the example page once and check which fields it holds, and read
+the site's terms of use. Asking the shop for permission or a data feed is the other
+option.
+
+The upload path is shared, so it also works for any supported site that starts
+blocking requests.
 
 ### All sites
 
@@ -145,20 +167,108 @@ Note: there are no child logins, so anyone using the app can open a sibling's di
 
 ## 4. New badges
 
-All derived from history. Names are suggestions.
+Today there are 7: first finish, 3 books, 10 books, 100 points, a book this week, a 100%
+quiz and reaching the goal. These add 40. Names are suggestions; each gets an English one.
 
-| Badge | Earned when | Needs |
-|---|---|---|
-| ✍️ Prvý zápis | first complete diary entry | phase 3 |
-| 📓 Kronikár | 5 diary entries | phase 3 |
-| 💭 Zvedavec | 10 notes | phase 3 |
-| 🤝 Odporúčač | 3 books recommended to a friend | phase 3, level 3+ |
-| 🔁 Do tretice | 3 books of one series | series field |
-| 🗺️ Objaviteľ | books from 4 genres | phase 2 |
-| 📏 Hrubá kniha | a book over 200 pages | phase 2 |
-| 🔥 Šesť dní | a note or diary entry 6 days in a row | phase 3 |
-| 🏅 Desiatkar, 🏆 Štvrťstovka | 10 / 25 books (10 exists as "Shelf hunter") | — |
-| 🎯 Bingo! | first bingo line | phase 5 |
+Ideas borrowed from: [Čtenda](https://ctenda.cz) (a sash of badges and a dragon that
+grows), [Beanstack](https://beanstack.com/features/reading-motivation-gamification)
+(hidden achievements, shared goals, activity badges) and
+[Microsoft Reading Coach](https://support.microsoft.com/en-us/education/learning-accelerators/earning-badges-and-unlocking-story-elements-with-reading-coach)
+(3, 5 and 10 day streaks).
+
+**Books and points**
+
+| Badge | Earned when |
+|---|---|
+| 🏅 Pätka | 5 books |
+| 🎖️ Štvrťstovka | 25 books |
+| 👑 Polstovka | 50 books |
+| 🐉 Dračí poklad | 100 books |
+| 💰 Pokladnica | 250 points |
+| 💎 Klenotnica | 500 points |
+
+**Variety** (needs book data from phase 2)
+
+| Badge | Earned when |
+|---|---|
+| 🗺️ Objaviteľ | 4 genres |
+| 🧭 Svetobežník | 8 genres |
+| 🔁 Do tretice | 3 books of one series |
+| ✒️ Verný čitateľ | 3 books by one author |
+| 🆕 Nový hlas | 10 different authors |
+| 📏 Hrubá kniha | a book over 200 pages |
+| 🧱 Tehla | a book over 400 pages |
+| 📄 1000 strán | 1000 pages in total |
+| 🕰️ Stroj času | a book published more than 30 years ago |
+
+**Habit**
+
+| Badge | Earned when |
+|---|---|
+| 🌱 Tri dni | a note or diary entry 3 days in a row |
+| 🔥 Šesť dní | 6 days in a row |
+| ⚡ Dva týždne | 14 days in a row |
+| 📅 Celý mesiac | a book finished in each of 4 weeks in a row |
+| 🏖️ Prázdninový čitateľ | 3 books in July and August |
+| ❄️ Zimný čitateľ | 3 books from December to February |
+
+**Diary and notes** (phase 3)
+
+| Badge | Earned when |
+|---|---|
+| ✍️ Prvý zápis | first complete entry |
+| 📓 Kronikár | 5 entries |
+| 📚 Letopisec | 20 entries |
+| 💭 Zvedavec | 10 notes |
+| 🔍 Detektív | 50 notes |
+| 🎨 Ilustrátor | 5 pictures added |
+| 🤝 Odporúčač | 3 books recommended to a friend |
+| ⚖️ Kritik | 10 books rated |
+| 🧗 Výzva | finished a book marked "ťažká" |
+
+**Quiz** (never required for any other badge)
+
+| Badge | Earned when |
+|---|---|
+| 🎯 Trojitý zásah | three 100% quizzes |
+| 💪 Nevzdávam sa | passed a quiz after failing it |
+
+**Bingo** (phase 5)
+
+| Badge | Earned when |
+|---|---|
+| 🎱 Bingo! | first line |
+| 🌟 Plná karta | a whole card |
+
+**Surprises** (hidden until earned)
+
+| Badge | Earned when |
+|---|---|
+| 🦉 Nočná sova | a note written after 20:00 |
+| 🐓 Ranné vtáča | a note written before 8:00 |
+| 🎄 Sviatočné čítanie | a diary entry on 24–26 December |
+| 🔂 Ešte raz | a second finished reading of the same book |
+
+**Together** (shown to the whole family)
+
+| Badge | Earned when |
+|---|---|
+| 👨‍👩‍👧 Čitateľská rodina | every child finishes a book in the same month |
+| 🏰 Rodinná knižnica | 50 books together |
+
+How it works:
+- The child's shelf shows earned badges and the next 3 closest ones, not all of them.
+- **Default:** an earned badge stays earned, so a broken streak takes nothing away.
+  "Book this week" stays the one badge that comes and goes, as today.
+- Seasonal badges can be earned again each year.
+- "Ešte raz" needs re-reads to be recorded; today a book is logged once per child.
+- Hours and night/morning badges use local time (stored times are UTC).
+
+Not included: minutes read or reading speed (nothing measures them), and leaderboards
+between siblings of different ages.
+
+Later idea: activity badges the parent confirms (read aloud to someone, visited the
+library). These would be the one kind that is stored instead of computed.
 
 ## 5. Čitateľské bingo
 
@@ -233,3 +343,18 @@ see how long it takes.
 Run the same books through Gemma 4 E4B as well; switching is only a setting, so keep
 whichever writes better Slovak. If neither is good enough, try a larger model. Also check whether your server lets you
 turn off "thinking" output for this model; it slows generation.
+
+## 7. Parent lock
+
+Today an unlocked browser stays unlocked, and PIN guesses are unlimited.
+
+- **Lock button** in the parent area, shown when `READBACK_PARENT_PIN` is set. It
+  forgets the unlock in that browser.
+- **Attempt limit. Default:** after 5 wrong PINs, wait 5 minutes. Counted by the server
+  for the whole installation, so clearing cookies does not reset it. A restart does.
+  A child can therefore also lock the parent out for those 5 minutes.
+- **Changing the PIN locks open sessions.** The unlock remembers which PIN it was made
+  with and is ignored after a change.
+- Both texts in Slovak and English; tests for lock, limit and PIN change.
+
+Done when: after "Lock", `/parent` asks for the PIN again, and a sixth guess is refused.

@@ -26,6 +26,26 @@ Readback generates original questions. It never copies proprietary quiz content.
 - Rewards (`rewards.py`): stars, per-reader goals, derived badges, book stickers,
   weekly reports, and reading events that carry no quiz.
 
+## v0.3.0 additions
+
+- Add a book by link or saved page (`importers/`): one page and its cover, over
+  `https`, from a listed host, only when a parent asks. A new site is one module
+  and one line. Sites that block fetching are not worked around.
+- Reading diary and notes (`diary.py`), cover and picture files beside the
+  database (`files.py`), and derived badges (`badges.py`).
+- A child's name, notes and diary are never sent to the model.
+- Schema v3 is additive: book details on `books`, `readers.diary_level`,
+  `points_ledger.finished_on`, the tables `rereads`, `notes`, `activity`,
+  `diary_entries` and `settings`, and the view `point_events` (ledger points
+  plus diary bonuses). Every points sum reads the view; book counts read the
+  ledger.
+- Routes: `POST /parent/books/{link,page,save}`,
+  `/parent/books/<id>/edit`, `/parent/diary`, `/parent/diary/bonus`,
+  `/parent/diary/<id>/revoke`, `/parent/reader/<id>/level`,
+  `/reader/<id>/books`, `/reader/<id>/book/<book_id>` (with `note`, `diary`,
+  `finished`, `reread`), `/reader/<id>/diary/print`, `/covers/<name>`,
+  `/pictures/<name>`.
+
 ## Stack
 
 - Python 3.10+
@@ -53,6 +73,10 @@ src/readback/
   models.py            # dataclasses
   cli.py               # argparse entry point
   books.py             # CSV import, AR catalog upsert, listing, ISBN enrichment
+  importers/           # base.py + one module per book site
+  files.py             # cover and picture files
+  diary.py             # levels, notes, entries, bonus, finish dates, re-reads
+  badges.py            # badge catalog and the counters behind it
   arbookfind.py        # optional BookFind lookup (search + detail parsing)
   i18n.py              # Slovak texts, plurals, number and date formats
   rewards.py           # stars, goals, badges, stickers, weekly reports
@@ -67,6 +91,8 @@ src/readback/
   web/
     __init__.py
     app.py             # create_app + routes
+    books_routes.py    # add by link, edit
+    diary_routes.py    # book page, diary, parent settings
     templates/*.html   # including error.html
     static/style.css
 tests/

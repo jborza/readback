@@ -3872,3 +3872,21 @@ button.small {
   padding: 0.3rem 0.7rem;
   font-size: 0.82rem;
 }
+
+/* ------------------------ books, diary, notes ------------------------ */
+.stack-form { display: flex; flex-direction: column; align-items: stretch; gap: .5rem; max-width: 36rem; }
+.stack-form textarea, .stack-form input, .stack-form select, textarea { width: 100%; max-width: 100%; box-sizing: border-box; font: inherit; }
+textarea { padding: .6rem .75rem; border: 2px solid currentColor; border-radius: .6rem; }
+.stack-form button { align-self: flex-start; }
+.stack-form fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .75rem; }
+.stack-form fieldset label { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; }
+.stack-form fieldset input { width: auto; }
+.cover, .diary-picture { max-width: min(14rem, 100%); height: auto; border-radius: .4rem; }
+.cover-thumb { width: 2.5rem; height: auto; vertical-align: middle; margin-right: .4rem; }
+.note-list li { white-space: pre-line; margin-bottom: .5rem; }
+.print-entry { break-inside: avoid; margin-bottom: 1.5rem; }
+.print-entry dd { white-space: pre-line; margin: 0 0 .5rem; }
+@media print {
+  .site-header, .site-footer, .skip-link, .no-print, .flashes { display: none !important; }
+  body { background: #fff !important; }
+}

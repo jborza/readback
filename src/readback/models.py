@@ -8,12 +8,21 @@ accumulates counters while walking the CSV — so it stays mutable.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 
 def utc_now() -> str:
     """UTC ISO-8601 timestamp used for every ``*_at`` column."""
     return datetime.now(timezone.utc).isoformat()
+
+
+def local_day(stamp: str) -> str:
+    """The local calendar date (``YYYY-MM-DD``) of a stored UTC timestamp."""
+    return datetime.fromisoformat(stamp).astimezone().date().isoformat()
+
+
+def today() -> str:
+    return date.today().isoformat()
 
 
 @dataclass(frozen=True)
@@ -31,6 +40,13 @@ class Book:
     interest_level: str = ""
     summary: str = ""
     source: str = "manual"
+    cover: str = ""
+    genres: tuple[str, ...] = ()
+    publisher: str = ""
+    series: str = ""
+    source_url: str = ""
+    year: int | None = None
+    pages: int | None = None
 
 
 @dataclass(frozen=True)
@@ -55,6 +71,9 @@ class Badge:
     earned: bool
     progress: float = 0.0
     target: float = 1.0
+    group: str = ""
+    hidden: bool = False
+    times: int = 0
 
 
 
@@ -63,6 +82,7 @@ class Reader:
     id: int
     name: str
     created_at: str = ""
+    diary_level: int = 2
 
 
 @dataclass(frozen=True)
@@ -145,5 +165,7 @@ __all__ = [
     "Quiz",
     "Reader",
     "ReaderSummary",
+    "local_day",
+    "today",
     "utc_now",
 ]

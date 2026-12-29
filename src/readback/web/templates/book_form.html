@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% set heading = t("Edit book") if book else t("Check the book") %}
+{% block title %}{{ heading }} · Readback{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('parent_index') }}">{{ t("Parent area") }}</a> / <a href="{{ url_for('parent_books') }}">{{ t("Books") }}</a> / {{ heading }}</p>
+<h1>{{ heading }}</h1>
+{% if match %}
+  <p class="hint">{{ t("This book is already on the shelf. Saving updates it: {title}.", title=match.title) }}</p>
+{% elif not book %}
+  <p class="hint">{{ t("Nothing is saved yet. Correct anything that is wrong, set the points, then save.") }}</p>
+{% endif %}
+<form method="post" enctype="multipart/form-data" class="stack-form"
+      action="{{ url_for('parent_books_edit', book_id=book.id) if book else url_for('parent_books_save') }}">
+  {% if cover %}<img class="cover" src="{{ url_for('stored_file', kind='covers', name=cover) }}" alt="{{ t('Cover') }}">{% endif %}
+  <input type="hidden" name="cover" value="{{ cover }}">
+  <input type="hidden" name="source_url" value="{{ source_url }}">
+  {% if source_url %}<p><a href="{{ source_url }}" rel="noreferrer">{{ t("Source page") }}</a></p>{% endif %}
+
+  <label for="cover-file">{{ t("Cover picture (optional)") }}</label>
+  <input id="cover-file" type="file" name="cover_file" accept="image/*">
+
+  {% for name, label, type in [
+      ('title', t('Title'), 'text'), ('author', t('Authors'), 'text'), ('isbn', 'ISBN', 'text'),
+      ('points', t('Points'), 'text'), ('genres', t('Genres, separated by commas'), 'text'),
+      ('publisher', t('Publisher'), 'text'), ('year', t('Year published'), 'number'),
+      ('pages', t('Pages'), 'number'), ('series', t('Series'), 'text')] %}
+    <label for="f-{{ name }}">{{ label }}</label>
+    <input id="f-{{ name }}" type="{{ type }}" name="{{ name }}" value="{{ values[name] }}"{% if name == 'title' %} required{% endif %}>
+  {% endfor %}
+
+  <label for="f-summary">{{ t("Annotation") }}</label>
+  <textarea id="f-summary" name="summary" rows="8">{{ values['summary'] }}</textarea>
+
+  <button type="submit">{{ t("Save book") }}</button>
+</form>
+{% endblock %}

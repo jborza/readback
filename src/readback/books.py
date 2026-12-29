@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import sqlite3
 from collections.abc import Sequence
 from pathlib import Path
@@ -25,7 +26,8 @@ __all__ = [
 
 COLUMNS = (
     "id, title, author, isbn, points, grade_level, notes, created_at, "
-    "quiz_no, book_level, interest_level, summary, source"
+    "quiz_no, book_level, interest_level, summary, source, "
+    "cover, genres, publisher, series, source_url, year, pages"
 )
 
 #: CSV columns the importer understands.  Header names are matched
@@ -50,6 +52,13 @@ def _row_to_book(row: sqlite3.Row) -> Book:
         interest_level=row["interest_level"],
         summary=row["summary"],
         source=row["source"],
+        cover=row["cover"],
+        genres=tuple(json.loads(row["genres"] or "[]")),
+        publisher=row["publisher"],
+        series=row["series"],
+        source_url=row["source_url"],
+        year=row["year"],
+        pages=row["pages"],
     )
 
 
@@ -395,3 +404,90 @@ def enrich_isbn(isbn: str, *, timeout: float = 5.0) -> dict | None:
         return {"title": title.strip(), "author": _author_from_body(body)}
     except Exception:  # noqa: BLE001 - enrichment is best-effort, never fatal
         return None
+
+
+# --------------------------------------------------------------------------- #
+# books with full details (imported by link, or edited by a parent)
+# --------------------------------------------------------------------------- #
+
+#: Columns a parent sees and can change on the preview and edit forms.
+DETAILS = (
+    "title", "author", "isbn", "points", "summary", "genres", "publisher",
+    "year", "pages", "series",
+)
+
+
+def normalise_isbn(value: str | None) -> str:
+    return "".join(c for c in str(value or "") if c not in " -").upper()
+
+
+def find_match(
+    conn: sqlite3.Connection, *, isbn: str, title: str, author: str
+) -> Book | None:
+    """The book already on the shelf, by ISBN, else by title and author.
+
+    Compared in Python: SQLite's ``lower()`` leaves ``Č`` unchanged.
+    """
+    books = list_books(conn)
+    wanted = normalise_isbn(isbn)
+    if wanted:
+        for book in books:
+            if normalise_isbn(book.isbn) == wanted:
+                return book
+    key = (title.strip().casefold(), author.strip().casefold())
+    for book in books:
+        if (book.title.casefold(), book.author.casefold()) == key:
+            return book
+    return None
+
+
+def _whole_number(value: object) -> int | None:
+    text = _clean(value)
+    if not text:
+        return None
+    if not (text.isdecimal() and 0 < int(text) < 100_000):
+        raise ValueError(t("Year and page count are whole numbers above zero."))
+    return int(text)
+
+
+def parse_details(form: dict) -> dict:
+    """Validate the book form into column values."""
+    details = {name: _clean(form.get(name)) for name in DETAILS}
+    if not details["title"]:
+        raise ValueError(t("title is required"))
+    details["isbn"] = normalise_isbn(details["isbn"]) or None
+    details["points"] = _parse_points(details["points"].replace(",", "."))
+    details["genres"] = json.dumps(
+        [g.strip() for g in details["genres"].split(",") if g.strip()],
+        ensure_ascii=False,
+    )
+    details["year"] = _whole_number(details["year"])
+    details["pages"] = _whole_number(details["pages"])
+    return details
+
+
+def write_book(
+    conn: sqlite3.Connection, details: dict, *, book_id: int | None = None
+) -> int:
+    """Insert, or update ``book_id``, with validated column values.
+
+    Column names come from the caller's fixed lists, never from a request.
+    """
+    try:
+        with transaction(conn):
+            if book_id is None:
+                values = {**details, "created_at": utc_now()}
+                names = ", ".join(values)
+                marks = ", ".join("?" for _ in values)
+                cursor = conn.execute(
+                    f"INSERT INTO books ({names}) VALUES ({marks})", tuple(values.values())
+                )
+                return int(cursor.lastrowid)
+            assignments = ", ".join(f"{name} = ?" for name in details)
+            conn.execute(
+                f"UPDATE books SET {assignments} WHERE id = ?",
+                (*details.values(), book_id),
+            )
+            return book_id
+    except sqlite3.IntegrityError:
+        raise ValueError(t("Another book already has that ISBN or title and author.")) from None

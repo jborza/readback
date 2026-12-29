@@ -39,7 +39,7 @@
     <li class="badge-card{{ ' earned' if badge.earned else ' locked' }}">
       <span class="badge-icon" aria-hidden="true">{{ badge.icon }}</span>
       <span class="badge-body">
-        <strong>{{ badge.name }}</strong>
+        <strong>{{ badge.name }}{% if badge.times > 1 %} ×{{ badge.times }}{% endif %}</strong>
         <span class="badge-desc">{{ badge.description }}</span>
       </span>
       {% if not badge.earned %}
@@ -79,6 +79,11 @@
   </p>
 {% endif %}
 
+{% if books %}
+<h2 id="diary">{{ t("Notes and diary") }}</h2>
+<p><a class="button secondary" href="{{ url_for('reader_books', reader_id=summary.reader_id) }}">{{ t("Choose a book to write about") }}</a></p>
+{% endif %}
+
 <h2 id="finished">{{ t("Books you finished") }}</h2>
 {% if passed %}
   <ul class="finished-list">
@@ -87,7 +92,7 @@
         <span class="stamp-finished" aria-hidden="true">{{ t("Finished") }}</span>
         <span class="book-sticker" aria-hidden="true">{{ stickers[item.book_id].emoji if item.book_id in stickers else "📗" }}</span>
         <div class="finished-main">
-          <span class="book-title">{{ item.title }}</span>
+          <a class="book-title" href="{{ url_for('book_page', reader_id=summary.reader_id, book_id=item.book_id) }}">{{ item.title }}</a>
           <span class="meta">{{ t('by {author}', author=item.author) }}</span>
           {% if item.stars %}
             <span class="stars" aria-label="{{ t('{n} out of 3 stars', n=item.stars) }}">{{ '★' * item.stars }}{{ '☆' * (3 - item.stars) }}</span>
@@ -124,6 +129,8 @@
       <option value="{{ book.id }}">{{ book.title }}{% if book.author %} — {{ book.author }}{% endif %}</option>
     {% endfor %}
   </select>
+  <label for="manual-date">{{ t("Date finished") }}</label>
+  <input id="manual-date" type="date" name="date">
   <button type="submit" class="secondary">{{ t("Log it") }}</button>
 </form>
 {% endif %}

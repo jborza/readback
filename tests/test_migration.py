@@ -184,3 +184,43 @@ def test_fresh_database_is_already_v2(conn):
     columns = {row["name"]: row for row in conn.execute("PRAGMA table_info(attempts)")}
     assert columns["quiz_id"]["notnull"] == 0
     assert "kind" in columns
+
+
+def test_v2_database_gains_v3_without_losing_anything(tmp_path):
+    from readback import points
+    from readback.db import connect, init_db
+
+    path = tmp_path / "v2.db"
+    conn = connect(path)
+    init_db(conn)
+    conn.executescript(
+        "DROP VIEW point_events; DROP TABLE diary_entries; DROP TABLE notes;"
+        "DROP TABLE activity; DROP TABLE rereads; DROP TABLE settings;"
+    )
+    for table, column in (
+        ("readers", "diary_level"), ("points_ledger", "finished_on"), ("books", "pages"),
+        ("books", "year"), ("books", "cover"), ("books", "genres"),
+        ("books", "publisher"), ("books", "series"), ("books", "source_url"),
+    ):
+        conn.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
+    conn.execute("INSERT INTO readers (name, created_at) VALUES ('Ada', '2026-01-01T00:00:00+00:00')")
+    conn.execute("INSERT INTO books (title, points, created_at) VALUES ('B', 3, '2026-01-01T00:00:00+00:00')")
+    conn.commit()
+    points_before = 3.0
+    conn.execute(
+        "INSERT INTO attempts (book_id, reader_id, kind, started_at, submitted_at, passed) "
+        "VALUES (1, 1, 'manual', 'x', 'x', 1)"
+    )
+    conn.execute(
+        "INSERT INTO points_ledger (reader_id, book_id, attempt_id, points, created_at) "
+        "VALUES (1, 1, 1, 3, '2026-01-02T00:00:00+00:00')"
+    )
+    conn.commit()
+
+    init_db(conn)
+    init_db(conn)
+
+    summary = points.reader_summary(conn, 1)
+    assert (summary.points_total, summary.books_passed) == (points_before, 1)
+    assert conn.execute("SELECT diary_level FROM readers").fetchone()[0] == 2
+    conn.close()

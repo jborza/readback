@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }} · Readback{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('dashboard') }}">{{ t("Readers") }}</a> / <a href="{{ url_for('reader_home', reader_id=summary.reader_id) }}">{{ summary.name }}</a> / {{ book.title }}</p>
+<h1>{{ book.title }}</h1>
+{% if book.author %}<p class="byline">{{ t('by {author}', author=book.author) }}</p>{% endif %}
+{% if book.cover %}<img class="cover" src="{{ url_for('stored_file', kind='covers', name=book.cover) }}" alt="{{ t('Cover') }}">{% endif %}
+
+<h2 id="finish">{{ t("Finished") }}</h2>
+{% if finish.finished %}
+  <form method="post" action="{{ url_for('book_finished', reader_id=summary.reader_id, book_id=book.id) }}" class="inline-form">
+    <label for="finish-date">{{ t("Date finished") }}</label>
+    <input id="finish-date" type="date" name="date" value="{{ finish.day }}" max="{{ today }}" required>
+    <button type="submit" class="secondary">{{ t("Correct the date") }}</button>
+  </form>
+  <form method="post" action="{{ url_for('book_reread', reader_id=summary.reader_id, book_id=book.id) }}" class="inline-form">
+    <label for="reread-date">{{ t("Read it again? Date finished") }}</label>
+    <input id="reread-date" type="date" name="date" value="{{ today }}" max="{{ today }}">
+    <button type="submit" class="secondary">{{ t("Record it") }}</button>
+  </form>
+  {% if finish.rereads %}
+    <p class="hint">{{ t("Read again on:") }} {% for day in finish.rereads %}{{ day|short_date }}{{ ", " if not loop.last }}{% endfor %}</p>
+  {% endif %}
+{% elif can_log %}
+  <form method="post" action="{{ url_for('reader_manual', reader_id=summary.reader_id) }}" class="inline-form">
+    <input type="hidden" name="book_id" value="{{ book.id }}">
+    <label for="log-date">{{ t("Date finished") }}</label>
+    <input id="log-date" type="date" name="date" max="{{ today }}">
+    <button type="submit" class="secondary">{{ t("Log it") }}</button>
+  </form>
+{% else %}
+  <p class="hint">{{ t("Pass this book's quiz to mark it finished.") }}</p>
+{% endif %}
+
+<h2 id="notes">{{ t("Notes") }}</h2>
+{% if notes %}
+  <ul class="note-list">
+    {% for note in notes %}
+      <li><span class="meta">{{ note.day|short_date }}{% if note.page %} · {{ t('page {n}', n=note.page) }}{% endif %}</span><br>{{ note.text }}</li>
+    {% endfor %}
+  </ul>
+{% endif %}
+<form method="post" action="{{ url_for('book_note', reader_id=summary.reader_id, book_id=book.id) }}" class="stack-form">
+  <label for="note-text">{{ t("New note") }}</label>
+  <textarea id="note-text" name="text" rows="3" required></textarea>
+  <label for="note-page">{{ t("Page (optional)") }}</label>
+  <input id="note-page" type="number" name="page" min="1">
+  <button type="submit" class="secondary">{{ t("Add note") }}</button>
+</form>
+
+<h2 id="diary">{{ t("Reading diary") }}</h2>
+{% if entry.completed_at %}<p class="hint">{{ t("This entry is complete.") }}</p>{% endif %}
+<form method="post" enctype="multipart/form-data" class="stack-form"
+      action="{{ url_for('book_diary', reader_id=summary.reader_id, book_id=book.id) }}">
+  <fieldset>
+    <legend>{{ t("How did you like it?") }}</legend>
+    {% for smiley in smileys %}
+      <label><input type="radio" name="smiley" value="{{ smiley }}"{% if entry.smiley == smiley %} checked{% endif %}> {{ smiley }}</label>
+    {% endfor %}
+  </fieldset>
+  <fieldset>
+    <legend>{{ t("How hard was it?") }}</legend>
+    {% for value, label in difficulties %}
+      <label><input type="radio" name="difficulty" value="{{ value }}"{% if entry.difficulty == value %} checked{% endif %}> {{ t(label) }}</label>
+    {% endfor %}
+  </fieldset>
+  <fieldset>
+    <legend>{{ t("Would you recommend it to a friend?") }}</legend>
+    <label><input type="radio" name="recommend" value="yes"{% if entry.recommend == 1 %} checked{% endif %}> {{ t("Yes") }}</label>
+    <label><input type="radio" name="recommend" value="no"{% if entry.recommend == 0 %} checked{% endif %}> {{ t("No") }}</label>
+  </fieldset>
+  <label for="d-date">{{ t("Date finished") }}</label>
+  <input id="d-date" type="date" name="finished_on" value="{{ entry.finished_on or finish.day or '' }}" max="{{ today }}">
+  {% for name, label in fields %}
+    <label for="d-{{ name }}">{{ t(label) }}</label>
+    <textarea id="d-{{ name }}" name="{{ name }}" rows="3">{{ entry.get(name, '') }}</textarea>
+  {% endfor %}
+  {% if entry.picture %}<img class="diary-picture" src="{{ url_for('stored_file', kind='pictures', name=entry.picture) }}" alt="{{ t('Picture from the story') }}">{% endif %}
+  <label for="d-picture">{{ t("Picture from the story (photo or scan)") }}</label>
+  <input id="d-picture" type="file" name="picture" accept="image/*">
+  <button type="submit">{{ t("Save diary") }}</button>
+</form>
+<p><a href="{{ url_for('diary_print', reader_id=summary.reader_id) }}">{{ t("Print the whole diary") }}</a></p>
+{% endblock %}

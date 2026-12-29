@@ -27,15 +27,19 @@ from flask import (
     redirect,
     render_template,
     request,
+    send_from_directory,
     session,
     url_for,
 )
 
 from .. import arbookfind, books as books_module, points as points_module
 from .. import review as review_module, rewards
+from ..badges import family_badges, shelf
 from ..arbookfind import ArBookFindError
 from ..config import Settings, load_settings
 from ..db import connect, init_db, transaction
+from .. import files
+from . import books_routes, diary_routes
 from ..export import export_reading_log_csv
 from ..i18n import format_date, format_number, t, tn
 from ..models import utc_now
@@ -98,6 +102,8 @@ def create_app(settings: Settings | None = None) -> Flask:
     app = Flask(__name__)
     app.config["READBACK_SETTINGS"] = settings
     app.secret_key = settings.secret_key or secrets.token_hex(32)
+    # Generous on purpose: each picture is checked on its own, so typed text survives.
+    app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
 
     @app.template_filter("short_date")
     def short_date(value: object) -> str:
@@ -131,14 +137,13 @@ def create_app(settings: Settings | None = None) -> Flask:
             connection.close()
 
     def error_page(error):
-        message = (
-            t("Something went wrong.")
-            if error.code == 500
-            else t("We couldn't find that page.")
-        )
+        message = {
+            413: t("That upload is too large. Go back and choose a smaller file."),
+            500: t("Something went wrong."),
+        }.get(error.code, t("We couldn't find that page."))
         return render_template("error.html", message=message), error.code
 
-    for code in (404, 405, 500):
+    for code in (404, 405, 413, 500):
         app.register_error_handler(code, error_page)
 
     # ------------------------------------------------------------------ #
@@ -190,6 +195,7 @@ def create_app(settings: Settings | None = None) -> Flask:
             summaries=summaries,
             attempts=attempts,
             max_points=max_points,
+            family=family_badges(db) if summaries else [],
         )
 
     # ------------------------------------------------------------------ #
@@ -257,7 +263,7 @@ def create_app(settings: Settings | None = None) -> Flask:
             passed_ids=passed_ids,
             goal=goal,
             progress=rewards.goal_progress(summary.points_total, goal),
-            badges=rewards.badges_for(db, reader_id),
+            badges=shelf(rewards.badges_for(db, reader_id)),
             stickers=rewards.stickers_for(db, passed_ids),
             manual_books=manual_books,
         )
@@ -326,7 +332,9 @@ def create_app(settings: Settings | None = None) -> Flask:
             flash(t("Pick a book to log."), "error")
             return redirect(url_for("reader_home", reader_id=reader_id))
         try:
-            result = points_module.log_manual_read(db, reader_id, book_id)
+            result = points_module.log_manual_read(
+                db, reader_id, book_id, finished_on=request.form.get("date")
+            )
         except ValueError as exc:
             flash(str(exc), "error")
         else:
@@ -419,7 +427,6 @@ def create_app(settings: Settings | None = None) -> Flask:
             sticker=rewards.stickers_for(db, [attempt["quiz_book_id"]]).get(
                 attempt["quiz_book_id"]
             ),
-            badges=rewards.badges_for(db, attempt["reader_id"]),
         )
 
     # ------------------------------------------------------------------ #
@@ -779,7 +786,10 @@ def create_app(settings: Settings | None = None) -> Flask:
     @app.get("/parent/reports")
     def parent_reports():
         db = get_db()
-        return render_template("reports.html", reports=rewards.report_stats(db))
+        reports = rewards.report_stats(db)
+        for report in reports:
+            report["badges"] = shelf(report["badges"])
+        return render_template("reports.html", reports=reports)
 
     # ------------------------------------------------------------------ #
     # Book maintenance
@@ -815,14 +825,33 @@ def create_app(settings: Settings | None = None) -> Flask:
         if request.form.get("confirm") != "yes":
             flash(t("Tick the confirmation box before removing {title}.", title=book.title), "error")
             return redirect(url_for("parent_books"))
+        pictures = [
+            row["picture"]
+            for row in db.execute(
+                "SELECT picture FROM diary_entries WHERE book_id = ?", (book_id,)
+            )
+        ]
         with transaction(db):
             db.execute("DELETE FROM books WHERE id = ?", (book_id,))
+        files.delete(settings.db_path, "covers", book.cover)
+        for name in pictures:
+            files.delete(settings.db_path, "pictures", name)
         flash(t("Removed {title} and its quizzes, attempts and points.", title=book.title), "success")
         return redirect(url_for("parent_books"))
 
     # ------------------------------------------------------------------ #
     # Health
     # ------------------------------------------------------------------ #
+
+    @app.get("/covers/<name>", defaults={"kind": "covers"})
+    @app.get("/pictures/<name>", defaults={"kind": "pictures"})
+    def stored_file(name: str, kind: str):
+        if not files.exists(settings.db_path, kind, name):
+            abort(404)
+        return send_from_directory(files.folder(settings.db_path, kind), name)
+
+    books_routes.register(app, get_db)
+    diary_routes.register(app, get_db)
 
     @app.get("/healthz")
     def healthz():

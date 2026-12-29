@@ -10,6 +10,19 @@
   </div>
 </div>
 
+<h2>{{ t("Add a book by link") }}</h2>
+<form method="post" action="{{ url_for('parent_books_link') }}" class="inline-form">
+  <label for="book-url">{{ t("Book page address") }}</label>
+  <input id="book-url" type="url" name="url" required placeholder="https://">
+  <button type="submit">{{ t("Show preview") }}</button>
+</form>
+<p class="hint">{{ t("Supported: databazeknih.cz, martinus.sk and pantarhei.sk. If a site refuses, save the page in your browser and upload it here.") }}</p>
+<form method="post" action="{{ url_for('parent_books_page') }}" enctype="multipart/form-data" class="inline-form">
+  <label for="saved-page">{{ t("Saved page (HTML)") }}</label>
+  <input id="saved-page" type="file" name="page" accept=".html,.htm,text/html" required>
+  <button type="submit" class="secondary">{{ t("Show preview") }}</button>
+</form>
+
 <h2>{{ t("Import a CSV") }}</h2>
 <form method="post" action="{{ url_for('parent_books_import') }}" enctype="multipart/form-data" class="inline-form import-form">
   <label for="csv-file">{{ t("CSV file") }}</label>
@@ -52,7 +65,11 @@
       <tbody>
         {% for book in books %}
           <tr>
-            <td class="wrap">{{ book.title }}</td>
+            <td class="wrap">
+              {% if book.cover %}<img class="cover-thumb" src="{{ url_for('stored_file', kind='covers', name=book.cover) }}" alt="">{% endif %}
+              {{ book.title }}
+              <a class="edit-link" href="{{ url_for('parent_books_edit', book_id=book.id) }}">{{ t("Edit") }}<span class="sr-only"> {{ book.title }}</span></a>
+            </td>
             <td>{{ book.author }}</td>
             <td class="meta">{{ book.isbn or "" }}</td>
             <td class="num">{{ ("%.2f"|format(book.points))|num }}</td>
@@ -109,6 +126,6 @@
     </table>
   </div>
 {% else %}
-  <p class="empty">{{ t("No books yet. Import a CSV above.") }}</p>
+  <p class="empty">{{ t("No books yet. Add one by link or import a CSV above.") }}</p>
 {% endif %}
 {% endblock %}

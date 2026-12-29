@@ -205,6 +205,27 @@ it by ISBN first, then by title and author, and updates the existing row.
 The parent pages require a PIN only when `READBACK_PARENT_PIN` is set. The
 reader pages and the dashboard are always open.
 
+## Books by link
+
+On `/parent/books`, paste the address of a book page from databazeknih.cz or
+martinus.sk, check the preview, set the points and save. If a site refuses
+(pantarhei.sk does), save the page in your browser and upload the HTML file.
+Readback fetches only that one page and the cover, under its own name, and never
+works around a block. martinus.sk's terms forbid copying its content without
+written permission; importing from it is for your own family's private use and
+is your responsibility.
+
+## Reading diary
+
+Set each child's level (1 to 4) under `/parent/diary`. Children write notes and
+one diary entry per book from their shelf, and can print the diary. A complete
+entry earns a bonus, which the parent can change, turn off or take back. There
+are no child logins: anyone using the app can open a sibling's diary.
+
+Covers and pictures are stored in `covers/` and `pictures/` beside the database.
+**Back them up with it.** Night, morning and date badges use the machine's local
+time, so set `TZ` in Docker (for example `-e TZ=Europe/Bratislava`).
+
 ## Rewards and reports
 
 Rewards are motivation, not assessment. They never change whether a quiz was
@@ -280,6 +301,8 @@ while a hosted endpoint receives the metadata above.
 Readback contacts no service on its own. Open Library is queried only when you
 ask to enrich an ISBN, and arbookfind.com only when you search the AR catalog.
 Neither request carries reader names, reading history, or point totals.
+Adding a book by link fetches that one book page and its cover from the site you
+pasted. A child's notes and diary are never sent anywhere.
 
 ## Security warning for LAN use
 

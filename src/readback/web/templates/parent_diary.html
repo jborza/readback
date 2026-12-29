@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Reading diary") }} · Readback{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('parent_index') }}">{{ t("Parent area") }}</a> / {{ t("Reading diary") }}</p>
+<h1>{{ t("Reading diary") }}</h1>
+
+<h2>{{ t("Diary level for each child") }}</h2>
+<p class="hint">{{ t("1: ages 5–7 · 2: grades 2–3 · 3: grades 4–5 · 4: lower secondary") }}</p>
+{% for reader in readers %}
+  <form method="post" action="{{ url_for('parent_reader_level', reader_id=reader.id) }}" class="inline-form">
+    <label for="level-{{ reader.id }}">{{ reader.name }}</label>
+    <select id="level-{{ reader.id }}" name="level">
+      {% for level in range(1, 5) %}<option value="{{ level }}"{% if level == reader.diary_level %} selected{% endif %}>{{ level }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="secondary">{{ t("Save") }}</button>
+  </form>
+{% else %}
+  <p class="empty">{{ t("No readers yet. Add the first name above.") }}</p>
+{% endfor %}
+
+<h2>{{ t("Bonus for a complete entry") }}</h2>
+<form method="post" action="{{ url_for('parent_diary_bonus') }}" class="inline-form">
+  <label for="bonus">{{ t("Points (0 turns it off)") }}</label>
+  <input id="bonus" type="text" inputmode="decimal" name="amount" value="{{ amount }}">
+  <button type="submit" class="secondary">{{ t("Save") }}</button>
+</form>
+
+{% if bonuses %}
+  <h2>{{ t("Awarded bonuses") }}</h2>
+  <ul>
+    {% for item in bonuses %}
+      <li>
+        {{ item.reader_name }} · {{ item.title }} · +{{ item.bonus_points|points }}
+        <form method="post" action="{{ url_for('parent_diary_revoke', entry_id=item.id) }}" class="inline-form">
+          <button type="submit" class="secondary small">{{ t("Take back") }}</button>
+        </form>
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
+{% endblock %}

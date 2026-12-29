@@ -3,10 +3,18 @@
 All notable changes to Readback. The format follows Keep a Changelog and the
 project uses semantic versioning.
 
-## [Unreleased]
+## [0.3.0] — 2026-12-29
 
 ### Added
 
+- **Add a book by link** from databazeknih.cz and martinus.sk, or from a saved
+  page (needed for pantarhei.sk). A preview is shown before anything is saved.
+  Books now keep a cover, genres, publisher, year, page count, series and source.
+- **Reading diary and notes**, with four age levels, pictures, a printable page,
+  and a small points bonus (1 by default) for a complete entry.
+- **Finish dates and re-reads.** A child can say when a book was finished.
+- **38 new badges**, two of them shared by the whole family. A shelf now shows
+  earned badges and the three closest ones.
 - **Slovak and English.** `READBACK_LANG=sk|en` sets the language of pages,
   messages, badges and drafted quizzes. Command-line output and the CSV export
   stay English.

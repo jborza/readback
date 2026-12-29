@@ -91,4 +91,19 @@
 {% else %}
   <p class="empty">{{ t("No quizzes taken yet. Pick a reader above and the first one will show up here.") }}</p>
 {% endif %}
+{% if family %}
+<h2 id="family">{{ t("Family badges") }}</h2>
+<ul class="badge-shelf">
+  {% for badge in family %}
+    <li class="badge-card{{ ' earned' if badge.earned else ' locked' }}">
+      <span class="badge-icon" aria-hidden="true">{{ badge.icon }}</span>
+      <span class="badge-body">
+        <strong>{{ badge.name }}</strong>
+        <span class="badge-desc">{{ badge.description }}</span>
+      </span>
+      {% if not badge.earned %}<span class="badge-count">{{ badge.progress|int }}/{{ badge.target|int }}</span>{% endif %}
+    </li>
+  {% endfor %}
+</ul>
+{% endif %}
 {% endblock %}

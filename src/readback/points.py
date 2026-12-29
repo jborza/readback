@@ -9,16 +9,17 @@ passing attempt raced in.
 from __future__ import annotations
 
 import sqlite3
+from datetime import date
 
 from .db import transaction
 from .i18n import t
-from .models import AttemptResult, ReaderSummary, utc_now
+from .models import AttemptResult, ReaderSummary, today, utc_now
 
 
 def _points_total(conn: sqlite3.Connection, reader_id: int) -> float:
     row = conn.execute(
         "SELECT COALESCE(SUM(points), 0.0) AS total "
-        "FROM points_ledger WHERE reader_id = ?",
+        "FROM point_events WHERE reader_id = ?",
         (reader_id,),
     ).fetchone()
     return float(row["total"] or 0.0)
@@ -29,6 +30,28 @@ def _attempt_points(conn: sqlite3.Connection, attempt_id: int) -> float:
         "SELECT points FROM points_ledger WHERE attempt_id = ?", (attempt_id,)
     ).fetchone()
     return float(row["points"]) if row is not None else 0.0
+
+
+def parse_date(value: str | None) -> str | None:
+    """``YYYY-MM-DD`` or ``None`` for blank; a bad or future date is refused."""
+    text = (value or "").strip()
+    if not text:
+        return None
+    try:
+        day = date.fromisoformat(text).isoformat()
+    except ValueError:
+        raise ValueError(t("That is not a date.")) from None
+    if day > today():
+        raise ValueError(t("A finish date cannot be in the future."))
+    return day
+
+
+def _diary_date(conn: sqlite3.Connection, reader_id: int, book_id: int) -> str | None:
+    row = conn.execute(
+        "SELECT finished_on FROM diary_entries WHERE reader_id = ? AND book_id = ?",
+        (reader_id, book_id),
+    ).fetchone()
+    return row["finished_on"] if row is not None else None
 
 
 # --------------------------------------------------------------------------- #
@@ -182,14 +205,15 @@ def submit_attempt(
             book_points = float(book["points"]) if book is not None else 0.0
             cursor = conn.execute(
                 "INSERT OR IGNORE INTO points_ledger "
-                "(reader_id, book_id, attempt_id, points, created_at) "
-                "VALUES (?, ?, ?, ?, ?)",
+                "(reader_id, book_id, attempt_id, points, created_at, finished_on) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
                 (
                     attempt["reader_id"],
                     quiz["book_id"],
                     attempt_id,
                     book_points,
                     utc_now(),
+                    _diary_date(conn, attempt["reader_id"], quiz["book_id"]),
                 ),
             )
             if cursor.rowcount == 1:
@@ -214,7 +238,11 @@ def submit_attempt(
 
 
 def log_manual_read(
-    conn: sqlite3.Connection, reader_id: int, book_id: int
+    conn: sqlite3.Connection,
+    reader_id: int,
+    book_id: int,
+    *,
+    finished_on: str | None = None,
 ) -> AttemptResult:
     """Record a book finished without a quiz and award its points once.
 
@@ -243,6 +271,7 @@ def log_manual_read(
             t("points for {title} were already earned by this reader", title=book["title"])
         )
 
+    finished_on = parse_date(finished_on) or _diary_date(conn, reader_id, book_id)
     stamp = utc_now()
     points = float(book["points"] or 0.0)
     with transaction(conn):
@@ -256,9 +285,9 @@ def log_manual_read(
         attempt_id = int(cursor.lastrowid or 0)
         conn.execute(
             "INSERT INTO points_ledger "
-            "(reader_id, book_id, attempt_id, points, created_at) "
-            "VALUES (?, ?, ?, ?, ?)",
-            (reader_id, book_id, attempt_id, points, stamp),
+            "(reader_id, book_id, attempt_id, points, created_at, finished_on) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (reader_id, book_id, attempt_id, points, stamp, finished_on),
         )
         total = _points_total(conn, reader_id)
 

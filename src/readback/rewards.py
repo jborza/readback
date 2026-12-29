@@ -8,7 +8,7 @@ their goal, which milestones they unlocked, and what the shelf looks like.
 Two rules keep it honest:
 
 * Badges are **derived**, never stored.  Adding a badge is a code change to
-  ``_evaluate``, and a reader's history is re-read every time, so a rule can be
+  ``badges.py``, and a reader's history is re-read every time, so a rule can be
   corrected without a migration and nobody keeps a badge they did not earn.
 * Stickers are decoration with a deterministic fallback, so every book on the
   shelf looks like something even before a parent picks an emoji.
@@ -20,6 +20,7 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Iterable
 
+from . import badges
 from .db import transaction
 from .i18n import N_, format_day, format_number, t
 from .models import Badge, Goal, utc_now
@@ -284,98 +285,6 @@ def stickers_for(
 # --------------------------------------------------------------------------- #
 
 
-def _evaluate(
-    *,
-    books_passed: int,
-    points: float,
-    books_last_week: int,
-    perfect_scores: int,
-    goal: Goal | None,
-) -> list[Badge]:
-    """Turn a reader's counters into the badge catalog.
-
-    Pure on purpose: every rule is testable without a database, and the catalog
-    order is stable (earned first, then nearest to completion, then name).
-    """
-    goal_hit = bool(goal and points >= goal.target)
-    catalog = [
-        Badge(
-            id="first_finish",
-            name=t("First finish"),
-            description=t("Finish your first book."),
-            icon="🌱",
-            earned=books_passed >= 1,
-            progress=min(books_passed, 1),
-            target=1,
-        ),
-        Badge(
-            id="bookworm",
-            name=t("Bookworm"),
-            description=t("Finish 3 books."),
-            icon="🐛",
-            earned=books_passed >= 3,
-            progress=min(books_passed, 3),
-            target=3,
-        ),
-        Badge(
-            id="shelf_hunter",
-            name=t("Shelf hunter"),
-            description=t("Finish 10 books."),
-            icon="📚",
-            earned=books_passed >= 10,
-            progress=min(books_passed, 10),
-            target=10,
-        ),
-        Badge(
-            id="century",
-            name=t("Century club"),
-            description=t("Earn 100 points."),
-            icon="💯",
-            earned=points >= 100,
-            progress=min(points, 100),
-            target=100,
-        ),
-        Badge(
-            id="week_warrior",
-            name=t("Week warrior"),
-            description=t("Finish a book this week."),
-            icon="🔥",
-            earned=books_last_week >= 1,
-            progress=min(books_last_week, 1),
-            target=1,
-        ),
-        Badge(
-            id="perfect_page",
-            name=t("Perfect page"),
-            description=t("Score 100% on a quiz."),
-            icon="⭐",
-            earned=perfect_scores >= 1,
-            progress=min(perfect_scores, 1),
-            target=1,
-        ),
-    ]
-    if goal is not None:
-        catalog.append(
-            Badge(
-                id="goal_getter",
-                name=t("Goal getter"),
-                description=t("Reach your {goal} point goal.", goal=format_number(goal.target)),
-                icon="🏁",
-                earned=goal_hit,
-                progress=min(points, goal.target),
-                target=goal.target,
-            )
-        )
-
-    # Earned first, then the catalog's own order.  Sorting by progress ratio
-    # made two readers' badge strips reorder differently, which reads as a
-    # layout bug on a shared page.
-    ordered = sorted(
-        enumerate(catalog), key=lambda pair: (not pair[1].earned, pair[0])
-    )
-    return [badge for _, badge in ordered]
-
-
 def reader_counters(
     conn: sqlite3.Connection, reader_id: int, *, now: datetime | None = None
 ) -> dict:
@@ -384,7 +293,7 @@ def reader_counters(
     week_ago = (moment - timedelta(days=7)).isoformat()
 
     points = conn.execute(
-        "SELECT COALESCE(SUM(points), 0.0) AS total FROM points_ledger "
+        "SELECT COALESCE(SUM(points), 0.0) AS total FROM point_events "
         "WHERE reader_id = ?",
         (reader_id,),
     ).fetchone()["total"]
@@ -432,15 +341,8 @@ def reader_counters(
 def badges_for(
     conn: sqlite3.Connection, reader_id: int, *, now: datetime | None = None
 ) -> list[Badge]:
-    """Every badge for a reader, earned ones first."""
-    counters = reader_counters(conn, reader_id, now=now)
-    return _evaluate(
-        books_passed=counters["books_passed"],
-        points=counters["points"],
-        books_last_week=counters["books_last_week"],
-        perfect_scores=counters["perfect_scores"],
-        goal=get_goal(conn, reader_id),
-    )
+    """Every personal badge for a reader, earned ones first."""
+    return badges.evaluate(conn, reader_id, goal=get_goal(conn, reader_id), now=now)
 
 
 # --------------------------------------------------------------------------- #
@@ -462,7 +364,7 @@ def weekly_points(
         start = moment - timedelta(days=(index + 1) * 7)
         end = moment - timedelta(days=index * 7)
         total = conn.execute(
-            "SELECT COALESCE(SUM(points), 0.0) AS total FROM points_ledger "
+            "SELECT COALESCE(SUM(points), 0.0) AS total FROM point_events "
             "WHERE reader_id = ? AND created_at >= ? AND created_at < ?",
             (reader_id, start.isoformat(), end.isoformat()),
         ).fetchone()["total"]
