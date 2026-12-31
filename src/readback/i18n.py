@@ -32,6 +32,15 @@ def t(text: str, /, **values: object) -> str:
     return text.format(**values)
 
 
+def badge_name(text: str, form: str) -> str:
+    """A badge name in the reader's chosen form; both forms when none is chosen."""
+    boy = t(text)
+    if current_language() != "sk" or text not in SK_GIRL:
+        return boy
+    girl = SK_GIRL[text]
+    return {"boy": boy, "girl": girl}.get(form, f"{boy} / {girl}")
+
+
 def tn(one: str, many: str, n: float) -> str:
     """The word that goes with the number ``n`` (the number is not included)."""
     shown = round(float(n), 1)
@@ -158,6 +167,14 @@ SK: dict = {
     'Lantern': 'Lampáš',
     'Sleeping cat': 'Spiaca mačka',
     'Little dragon': 'Dráčik',
+    "Cookie jar": "Dóza s keksíkmi",
+    "Jar of stars": "Pohár hviezdičiek",
+    "Binoculars": "Ďalekohľad",
+    "Sailing boat": "Plachetnica",
+    "Telescope": "Hvezdársky ďalekohľad",
+    "Wizard hat": "Čarodejnícky klobúk",
+    "Story shield": "Štít príbehov",
+    "Champion's cup": "Pohár šampióna",
     'Decorate my shelf': 'Vyzdob si poličku',
     "Books you finished": "Prečítané knihy",
     "Finished": "Prečítané",
@@ -202,11 +219,45 @@ SK: dict = {
     "Logged. +{points} {noun}.": "Zapísané. +{points} {noun}.",
 
     # Badges
-    "First finish": "Prvá kniha",
+    "First finish": "Prebudenie knihomoľa",
+    "One more, please!": "Ešte jednu, prosím!",
+    "Bookworm": "Knižný objaviteľ",
+    "High five": "Malý knihomoľ",
+    "Book spark": "Knižná iskrička",
+    "Shelf hunter": "Knižný bádateľ",
+    "Story hunter": "Lovec príbehov",
+    "Book traveller": "Knižný cestovateľ",
+    "Quarter hundred": "Knižný princ",
+    "World scout": "Prieskumník knižných svetov",
+    "Story collector": "Zberateľ príbehov",
+    "Book wizard": "Knižný kúzelník",
+    "Story guardian": "Strážca príbehov",
+    "Half hundred": "Majster knihomoľov",
+    "Book champion": "Knižný šampión",
+    "Library guardian": "Strážca knižnice",
+    "World ruler": "Vládca knižných svetov",
+    "Grand master": "Knižný veľmajster",
+    "Dragon hoard": "Knižná legenda",
+    "Finish 2 books.": "Dočítaj 2 knihy.",
+    "Finish 7 books.": "Dočítaj 7 kníh.",
+    "Finish 15 books.": "Dočítaj 15 kníh.",
+    "Finish 20 books.": "Dočítaj 20 kníh.",
+    "Finish 30 books.": "Dočítaj 30 kníh.",
+    "Finish 35 books.": "Dočítaj 35 kníh.",
+    "Finish 40 books.": "Dočítaj 40 kníh.",
+    "Finish 45 books.": "Dočítaj 45 kníh.",
+    "Finish 60 books.": "Dočítaj 60 kníh.",
+    "Finish 70 books.": "Dočítaj 70 kníh.",
+    "Finish 80 books.": "Dočítaj 80 kníh.",
+    "Finish 90 books.": "Dočítaj 90 kníh.",
+    "Badge names": "Názvy odznakov",
+    "Boy or girl badge names for {name}": "Chlapčenské alebo dievčenské názvy odznakov: {name}",
+    "Both": "Oboje",
+    "Boy": "Chlapčenské",
+    "Girl": "Dievčenské",
+    "Badge names saved.": "Názvy odznakov sú uložené.",
     "Finish your first book.": "Prečítaj svoju prvú knihu.",
-    "Bookworm": "Knihomoľ",
     "Finish 3 books.": "Prečítaj 3 knihy.",
-    "Shelf hunter": "Lovec poličiek",
     "Finish 10 books.": "Prečítaj 10 kníh.",
     "Century club": "Klub stovkárov",
     "Earn 100 points.": "Získaj 100 bodov.",
@@ -474,13 +525,9 @@ SK: dict = {
     'That picture is too large.': 'Obrázok je príliš veľký.',
     'A finish date cannot be in the future.': 'Dátum dočítania nemôže byť v budúcnosti.',
     'That is not a date.': 'Toto nie je dátum.',
-    'High five': 'Pätka',
     'Finish 5 books.': 'Dočítaj 5 kníh.',
-    'Quarter hundred': 'Štvrťstovka',
     'Finish 25 books.': 'Dočítaj 25 kníh.',
-    'Half hundred': 'Polstovka',
     'Finish 50 books.': 'Dočítaj 50 kníh.',
-    'Dragon hoard': 'Dračí poklad',
     'Finish 100 books.': 'Dočítaj 100 kníh.',
     'Treasury': 'Pokladnica',
     'Earn 250 points.': 'Získaj 250 bodov.',
@@ -629,4 +676,25 @@ SK: dict = {
     'Notes and diary': 'Poznámky a denník',
     'Choose a book to write about': 'Vyber knihu, o ktorej chceš písať',
     'Family badges': 'Rodinné odznaky',
+}
+
+
+#: Slovak badge names for a girl, where they differ from the ones in ``SK``.
+SK_GIRL = {
+    "First finish": "Prebudenie knihomoľky",
+    "Bookworm": "Knižná objaviteľka",
+    "High five": "Malá knihomoľka",
+    "Shelf hunter": "Knižná bádateľka",
+    "Story hunter": "Lovkyňa príbehov",
+    "Book traveller": "Knižná cestovateľka",
+    "Quarter hundred": "Knižná princezná",
+    "World scout": "Prieskumníčka knižných svetov",
+    "Story collector": "Zberateľka príbehov",
+    "Book wizard": "Knižná kúzelníčka",
+    "Story guardian": "Strážkyňa príbehov",
+    "Half hundred": "Majsterka knihomoľov",
+    "Book champion": "Knižná šampiónka",
+    "Library guardian": "Strážkyňa knižnice",
+    "World ruler": "Vládkyňa knižných svetov",
+    "Grand master": "Knižná veľmajsterka",
 }

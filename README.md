@@ -268,7 +268,9 @@ passed, and they are derived from the same points ledger everything else uses.
 - **Goals.** `/parent/goals` sets a points target per reader. Readers see a
   progress bar on their shelf, a milestone nudge after each quiz, and a
   "Goal getter" badge when they reach it. Leave the field empty to clear a goal.
-- **Badges.** First finish, Bookworm (3 books), Shelf hunter (10), Century club
+- **Badges.** Book-count badges at 1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 35, 40,
+  45, 50, 60, 70, 80, 90 and 100 books (Slovak names in a boy or girl form, set
+  per child in the parent area), Century club
   (100 points), Week warrior, Perfect page, and Goal getter. They are computed
   from history on every render — there is no trophy table — so correcting a
   rule cannot leave a reader holding a badge they did not earn.

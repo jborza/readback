@@ -508,6 +508,7 @@ def create_app(settings: Settings | None = None) -> Flask:
             "AS attempts"
         ).fetchone()
         summaries = points_module.all_summaries(db)
+        badge_names = dict(db.execute("SELECT id, badge_names FROM readers"))
         max_points = max((s.points_total for s in summaries), default=0.0) or 1.0
         return render_template(
             "parent.html",
@@ -516,8 +517,24 @@ def create_app(settings: Settings | None = None) -> Flask:
             books=books,
             counts=counts,
             summaries=summaries,
+            badge_names=badge_names,
             max_points=max_points,
         )
+
+    @app.post("/parent/reader/<int:reader_id>/badge-names")
+    def parent_reader_badge_names(reader_id: int):
+        form = request.form.get("badge_names", "")
+        if form not in ("", "boy", "girl"):
+            abort(400)
+        db = get_db()
+        with transaction(db):
+            saved = db.execute(
+                "UPDATE readers SET badge_names = ? WHERE id = ?", (form, reader_id)
+            ).rowcount
+        if not saved:
+            abort(404)
+        flash(t("Badge names saved."), "success")
+        return redirect(url_for("parent_index"))
 
     @app.post("/parent/reader")
     def parent_create_reader():

@@ -10,6 +10,7 @@ Schema version history (there is no Alembic; ``init_db`` migrates in place):
 * v3 — imported book details, diary levels, finish dates, re-reads, notes,
   diary entries, activity days, settings, shelf decorations and the
   ``point_events`` view.
+* v4 — each reader's choice of boy or girl badge names.
 """
 
 from __future__ import annotations
@@ -26,7 +27,8 @@ CREATE TABLE IF NOT EXISTS readers (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL UNIQUE,
   created_at TEXT NOT NULL,
-  diary_level INTEGER NOT NULL DEFAULT 2 CHECK (diary_level BETWEEN 1 AND 4)
+  diary_level INTEGER NOT NULL DEFAULT 2 CHECK (diary_level BETWEEN 1 AND 4),
+  badge_names TEXT NOT NULL DEFAULT '' CHECK (badge_names IN ('','boy','girl'))
 );
 
 CREATE TABLE IF NOT EXISTS books (
@@ -240,6 +242,8 @@ _OTHER_COLUMNS = (
     ("readers", "diary_level",
      "INTEGER NOT NULL DEFAULT 2 CHECK (diary_level BETWEEN 1 AND 4)"),
     ("points_ledger", "finished_on", "TEXT"),
+    ("readers", "badge_names",
+     "TEXT NOT NULL DEFAULT '' CHECK (badge_names IN ('','boy','girl'))"),
 )
 
 _ATTEMPTS_V2 = (

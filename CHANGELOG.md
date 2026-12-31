@@ -13,9 +13,13 @@ project uses semantic versioning.
 - **Bookshelf** on the reader page: covers with a smiley or stars, drawn covers
   for books without one, and some books spine-out.
 - **Shelf decorations** unlocked by badges, chosen by the child.
+- **12 more book-count badges** (2, 7, 15, 20, 30, 35, 40, 45, 60, 70, 80 and 90
+  books), and boy or girl Slovak badge names, set per child in the parent area.
+- **8 more shelf decorations**, unlocked by the new book-count badges.
 
 ### Changed
 
+- The book-count badges have new Slovak names, and every badge has its own emoji.
 - The bookshelf replaces the "Books you finished" list. Points, date and "Take it
   again" are on the book's page, which also shows the annotation.
 - After 5 wrong PINs, further guesses are refused for 5 minutes.

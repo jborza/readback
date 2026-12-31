@@ -6,8 +6,10 @@ from datetime import date, timedelta
 from itertools import count
 
 import pytest
+from flask import Flask
 
 from readback import badges
+from readback.config import load_settings
 from readback.db import transaction
 
 _ids = count(1000)
@@ -97,6 +99,18 @@ CASES = {
     "quarter_hundred": books(25),
     "half_hundred": books(50),
     "dragon_hoard": books(100),
+    "two_books": books(2),
+    "seven_books": books(7),
+    "fifteen_books": books(15),
+    "twenty_books": books(20),
+    "thirty_books": books(30),
+    "thirty_five_books": books(35),
+    "forty_books": books(40),
+    "forty_five_books": books(45),
+    "sixty_books": books(60),
+    "seventy_books": books(70),
+    "eighty_books": books(80),
+    "ninety_books": books(90),
     "century": (4, lambda c, r, i: finish(c, r, points=25)),
     "treasury": (5, lambda c, r, i: finish(c, r, points=50)),
     "jewel_vault": (5, lambda c, r, i: finish(c, r, points=100)),
@@ -208,8 +222,24 @@ def test_family_library_counts_fifty_books_together(conn, reader):
     assert family(conn)["family_library"]
 
 
-def test_all_45_badges_exist(conn, reader):
+def test_badge_names_follow_the_readers_choice(conn, reader):
+    app = Flask(__name__)
+    app.config["READBACK_SETTINGS"] = load_settings({"READBACK_LANG": "sk"})
+    with app.app_context():
+        assert get(conn, reader.id, "first_finish").name == "Prebudenie knihomoľa / Prebudenie knihomoľky"
+        assert get(conn, reader.id, "two_books").name == "Ešte jednu, prosím!"
+        conn.execute("UPDATE readers SET badge_names = 'girl'")
+        assert get(conn, reader.id, "first_finish").name == "Prebudenie knihomoľky"
+
+
+def test_every_badge_has_its_own_emoji(conn):
+    icons = [entry[2] for entry in badges.CATALOG] + ["🏁"]
+    icons += [b.icon for b in badges.family_badges(conn)]
+    assert len(icons) == len(set(icons))
+
+
+def test_all_57_badges_exist(conn, reader):
     ids = {entry[0] for entry in badges.CATALOG} | {"goal_getter"}
     ids |= {b.id for b in badges.family_badges(conn)}
-    assert len(ids) == 45
+    assert len(ids) == 57
     assert set(CASES) | {"never_give_up", "once_more"} == {e[0] for e in badges.CATALOG}

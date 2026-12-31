@@ -23,7 +23,7 @@
 - **FR-005** The book page adds the annotation and, for a finished book, points, stars and
   "Take it again" (when an approved quiz exists).
 - **FR-006** Before the first book there is a friendly empty shelf.
-- **FR-007** Eight decorations, unlocked by badges (table in `data-model.md`). Locked ones show as
+- **FR-007** Sixteen decorations, unlocked by badges (table in `data-model.md`). Locked ones show as
   a shadow with the badge that unlocks them.
 - **FR-008** The child chooses the decorations with a form; Readback places them. Only the choice
   is stored.

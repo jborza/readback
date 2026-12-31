@@ -11,21 +11,33 @@ import sqlite3
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 
-from .i18n import N_, format_number, t
+from .i18n import N_, badge_name, format_number, t
 from .models import Badge, Goal, local_day
 
 # (id, group, icon, name, description, target, metric)
 CATALOG = (
     ("first_finish", "books", "🌱", N_("First finish"), N_("Finish your first book."), 1, "books"),
+    ("two_books", "books", "🍪", N_("One more, please!"), N_("Finish 2 books."), 2, "books"),
     ("bookworm", "books", "🐛", N_("Bookworm"), N_("Finish 3 books."), 3, "books"),
-    ("shelf_hunter", "books", "📚", N_("Shelf hunter"), N_("Finish 10 books."), 10, "books"),
-    ("century", "books", "💯", N_("Century club"), N_("Earn 100 points."), 100, "points"),
-    ("week_warrior", "books", "🔥", N_("Week warrior"), N_("Finish a book this week."), 1, "this_week"),
-    ("perfect_page", "quiz", "⭐", N_("Perfect page"), N_("Score 100% on a quiz."), 1, "perfect"),
     ("five_books", "books", "🏅", N_("High five"), N_("Finish 5 books."), 5, "books"),
+    ("seven_books", "books", "✨", N_("Book spark"), N_("Finish 7 books."), 7, "books"),
+    ("shelf_hunter", "books", "📚", N_("Shelf hunter"), N_("Finish 10 books."), 10, "books"),
+    ("fifteen_books", "books", "🏹", N_("Story hunter"), N_("Finish 15 books."), 15, "books"),
+    ("twenty_books", "books", "⛵", N_("Book traveller"), N_("Finish 20 books."), 20, "books"),
     ("quarter_hundred", "books", "🎖️", N_("Quarter hundred"), N_("Finish 25 books."), 25, "books"),
+    ("thirty_books", "books", "🔭", N_("World scout"), N_("Finish 30 books."), 30, "books"),
+    ("thirty_five_books", "books", "🧺", N_("Story collector"), N_("Finish 35 books."), 35, "books"),
+    ("forty_books", "books", "🪄", N_("Book wizard"), N_("Finish 40 books."), 40, "books"),
+    ("forty_five_books", "books", "🛡️", N_("Story guardian"), N_("Finish 45 books."), 45, "books"),
     ("half_hundred", "books", "👑", N_("Half hundred"), N_("Finish 50 books."), 50, "books"),
+    ("sixty_books", "books", "🥇", N_("Book champion"), N_("Finish 60 books."), 60, "books"),
+    ("seventy_books", "books", "🏛️", N_("Library guardian"), N_("Finish 70 books."), 70, "books"),
+    ("eighty_books", "books", "🌍", N_("World ruler"), N_("Finish 80 books."), 80, "books"),
+    ("ninety_books", "books", "🎓", N_("Grand master"), N_("Finish 90 books."), 90, "books"),
     ("dragon_hoard", "books", "🐉", N_("Dragon hoard"), N_("Finish 100 books."), 100, "books"),
+    ("century", "books", "💯", N_("Century club"), N_("Earn 100 points."), 100, "points"),
+    ("week_warrior", "books", "🚀", N_("Week warrior"), N_("Finish a book this week."), 1, "this_week"),
+    ("perfect_page", "quiz", "⭐", N_("Perfect page"), N_("Score 100% on a quiz."), 1, "perfect"),
     ("treasury", "books", "💰", N_("Treasury"), N_("Earn 250 points."), 250, "points"),
     ("jewel_vault", "books", "💎", N_("Jewel vault"), N_("Earn 500 points."), 500, "points"),
     ("explorer", "variety", "🗺️", N_("Explorer"), N_("Finish books from 4 genres."), 4, "genres"),
@@ -37,7 +49,7 @@ CATALOG = (
     ("brick", "variety", "🧱", N_("Brick"), N_("Finish a book over 400 pages."), 401, "max_pages"),
     ("thousand_pages", "variety", "📄", N_("1000 pages"), N_("Read 1000 pages in total."), 1000, "pages"),
     ("time_machine", "variety", "🕰️", N_("Time machine"), N_("Finish a book published more than 30 years ago."), 1, "old_books"),
-    ("three_days", "habit", "🌱", N_("Three days"), N_("Write a note or diary entry 3 days in a row."), 3, "streak"),
+    ("three_days", "habit", "🌿", N_("Three days"), N_("Write a note or diary entry 3 days in a row."), 3, "streak"),
     ("six_days", "habit", "🔥", N_("Six days"), N_("Write a note or diary entry 6 days in a row."), 6, "streak"),
     ("two_weeks", "habit", "⚡", N_("Two weeks"), N_("Write a note or diary entry 14 days in a row."), 14, "streak"),
     ("whole_month", "habit", "📅", N_("Whole month"), N_("Finish a book in each of 4 weeks in a row."), 4, "week_run"),
@@ -45,7 +57,7 @@ CATALOG = (
     ("winter_reader", "habit", "❄️", N_("Winter reader"), N_("Finish 3 books from December to February."), 3, "winter"),
     ("first_entry", "diary", "✍️", N_("First entry"), N_("Complete your first diary entry."), 1, "complete"),
     ("chronicler", "diary", "📓", N_("Chronicler"), N_("Complete 5 diary entries."), 5, "complete"),
-    ("annalist", "diary", "📚", N_("Annalist"), N_("Complete 20 diary entries."), 20, "complete"),
+    ("annalist", "diary", "🗃️", N_("Annalist"), N_("Complete 20 diary entries."), 20, "complete"),
     ("curious", "diary", "💭", N_("Curious mind"), N_("Write 10 notes."), 10, "notes"),
     ("detective", "diary", "🔍", N_("Detective"), N_("Write 50 notes."), 50, "notes"),
     ("illustrator", "diary", "🎨", N_("Illustrator"), N_("Add 5 pictures."), 5, "pictures"),
@@ -203,10 +215,14 @@ def evaluate(
     """Every personal badge, earned first, then in catalog order."""
     today = (now or datetime.now()).astimezone().date()
     values = _metrics(conn, reader_id, today)
+    row = conn.execute(
+        "SELECT badge_names FROM readers WHERE id = ?", (reader_id,)
+    ).fetchone()
+    form = row["badge_names"] if row else ""
     catalog = [
         Badge(
             id=badge_id,
-            name=t(name),
+            name=badge_name(name, form),
             description=t(description),
             icon=icon,
             earned=values[metric] >= target,
@@ -220,7 +236,7 @@ def evaluate(
     ]
     if goal is not None:
         catalog.insert(
-            6,
+            19,
             Badge(
                 id="goal_getter",
                 name=t("Goal getter"),

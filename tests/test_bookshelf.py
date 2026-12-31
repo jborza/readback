@@ -1,8 +1,10 @@
 """The bookshelf of finished books and its decorations."""
 
 import re
+from pathlib import Path
+from xml.etree import ElementTree
 
-from readback import bookshelf
+from readback import badges, bookshelf
 from readback.db import connect
 from test_web_books import client, rows, web_settings  # noqa: F401
 
@@ -80,6 +82,15 @@ def test_book_page_details(client, web_settings):
 
     run(web_settings, "UPDATE quizzes SET status = 'draft'")
     assert "Take it again" not in page(client, "/reader/1/book/1")
+
+
+def test_every_decoration_has_a_drawing_and_a_badge():
+    drawings = Path(bookshelf.__file__).parent / "web" / "static" / "decor"
+    badge_ids = {entry[0] for entry in badges.CATALOG}
+    assert len(bookshelf.DECORATIONS) == 16
+    for key, badge_id, _ in bookshelf.DECORATIONS:
+        ElementTree.parse(drawings / f"{key}.svg")
+        assert badge_id in badge_ids, key
 
 
 def test_decorations_are_offered_chosen_and_lost(client, web_settings):

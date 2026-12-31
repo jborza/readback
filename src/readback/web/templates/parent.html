@@ -82,6 +82,13 @@
               <span>{{ summary.quiz_attempts }} {{ tn('quiz', 'quizzes', summary.quiz_attempts) }}</span>
             {% endif %}
           </p>
+          <p class="hint">{{ t("Badge names") }}</p>
+          <form method="post" action="{{ url_for('parent_reader_badge_names', reader_id=summary.reader_id) }}" class="inline-form">
+            <select name="badge_names" aria-label="{{ t('Boy or girl badge names for {name}', name=summary.name) }}">
+              {% for value, label in (('', t('Both')), ('boy', t('Boy')), ('girl', t('Girl'))) %}<option value="{{ value }}"{% if value == badge_names[summary.reader_id] %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="secondary small">{{ t("Save") }}</button>
+          </form>
           <a class="parent-reader-open" href="{{ url_for('reader_home', reader_id=summary.reader_id) }}">
             {{ t("View shelf") }}
             <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>

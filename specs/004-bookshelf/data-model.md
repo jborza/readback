@@ -24,6 +24,14 @@ Added to `SCHEMA` and `TABLES` in `db.py`; an existing file gets it on the next 
 | lantern | `six_days` | lantern |
 | cat | `five_books` | sleeping cat |
 | dragon | `dragon_hoard` | little dragon |
+| cookies | `two_books` | cookie jar |
+| starjar | `seven_books` | jar of stars |
+| binoculars | `fifteen_books` | binoculars |
+| sailboat | `twenty_books` | sailing boat |
+| telescope | `thirty_books` | telescope |
+| wizardhat | `forty_books` | wizard hat |
+| shield | `forty_five_books` | story shield |
+| trophy | `sixty_books` | champion's cup |
 
 - Shown = chosen **and** currently unlocked. A badge can be lost (a book or a diary entry is
   removed); the choice stays stored and returns with the badge.

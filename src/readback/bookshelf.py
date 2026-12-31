@@ -19,6 +19,14 @@ DECORATIONS = (
     ("lantern", "six_days", N_("Lantern")),
     ("cat", "five_books", N_("Sleeping cat")),
     ("dragon", "dragon_hoard", N_("Little dragon")),
+    ("cookies", "two_books", N_("Cookie jar")),
+    ("starjar", "seven_books", N_("Jar of stars")),
+    ("binoculars", "fifteen_books", N_("Binoculars")),
+    ("sailboat", "twenty_books", N_("Sailing boat")),
+    ("telescope", "thirty_books", N_("Telescope")),
+    ("wizardhat", "forty_books", N_("Wizard hat")),
+    ("shield", "forty_five_books", N_("Story shield")),
+    ("trophy", "sixty_books", N_("Champion's cup")),
 )
 
 
