@@ -75,6 +75,7 @@ def format_day(value: datetime) -> str:
 
 
 SK: dict = {
+    'The database backup failed. The app still works; the server log says what went wrong.': 'Zálohovanie databázy zlyhalo. Aplikácia funguje ďalej; príčinu nájdete v zázname servera.',
     'That upload is too large. Go back and choose a smaller file.': 'Nahraný súbor je príliš veľký. Vráť sa a vyber menší.',
     # Counted words: exactly 1; 2-4; 0 and 5 or more; fraction.
     ("point", "points"): ("bod", "body", "bodov", "bodu"),

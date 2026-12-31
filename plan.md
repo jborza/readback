@@ -1,13 +1,13 @@
 # Readback po slovensky: plan
 
-Status on 29. 12. 2026: **phases 1–4 and 7–9 are built; 5, 6 and 10 are not.** Lines marked
+Status on 29. 12. 2026: **phases 1–4 and 7–10 are built; 5 and 6 are not.** Lines marked
 **Default** are choices made for you; change any of them before building that phase.
 
 ## Where to continue
 
 - **Next:** phase 5 (Bingo), then 6 (see Order).
 - **Branch:** everything built so far is in `main`. Start new work from `main`.
-- **Tests:** 405 passed (`.venv/bin/pytest -q`). Phases 8 and 9 were checked in a browser
+- **Tests:** 411 passed (`.venv/bin/pytest -q`). Phases 8 and 9 were checked in a browser
   (`sk` and `en`, 360 px); reduced motion and Docker were not.
 - **Still open from phases 1–4:** the final hands-on check, task T030 in
   `specs/001-slovak-english-language/tasks.md` and T043 in
@@ -45,7 +45,7 @@ Quizzes are a bonus, drafted by a local model.
 | 5 | Bingo | not started | Uses book data and finished books |
 | 6 | Quizzes per book | not started | Least important; needs an experiment first |
 | 7 | Parent lock | done | Small and independent; can be done at any time |
-| 10 | Database backups | not started | Small and independent; protects the diary |
+| 10 | Database backups | done, in `main` | Small and independent; protects the diary |
 
 ## 1. Slovak and English
 
@@ -462,7 +462,7 @@ Done when: earning a badge offers its decoration, and a chosen one stays on the 
 
 ## 10. Database backups
 
-**Status: Not started.**
+**Status: Done.**
 
 Copies of the database are kept in a `backup` folder next to the database file, oldest
 deleted first.

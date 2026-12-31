@@ -8,6 +8,10 @@
   </div>
 </div>
 
+{% if backup_failed %}
+  <p class="flash flash-error" role="alert">{{ t("The database backup failed. The app still works; the server log says what went wrong.") }}</p>
+{% endif %}
+
 {# The review queue is the reason a parent opens this page, so it leads and the
    counts below it read as context rather than as a row of controls. #}
 {% if drafts %}

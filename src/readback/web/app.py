@@ -12,12 +12,13 @@ from __future__ import annotations
 import csv
 import hmac
 import json
+import logging
 import secrets
 import sqlite3
 import tempfile
 import threading
 import time
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from flask import (
@@ -35,7 +36,7 @@ from flask import (
     url_for,
 )
 
-from .. import arbookfind, bookshelf, books as books_module, points as points_module
+from .. import arbookfind, backup, bookshelf, books as books_module, points as points_module
 from .. import review as review_module, rewards
 from ..badges import family_badges, shelf
 from ..arbookfind import ArBookFindError
@@ -45,7 +46,7 @@ from .. import files
 from . import books_routes, diary_routes
 from ..export import export_reading_log_csv
 from ..i18n import format_date, format_number, t, tn
-from ..models import utc_now
+from ..models import today, utc_now
 from ..quiz import generate as quiz_generate
 from ..quiz.generate import QuizGenerationError
 from ..quiz.validate import validate_quiz
@@ -152,6 +153,32 @@ def create_app(settings: Settings | None = None) -> Flask:
 
     for code in (404, 405, 413, 500):
         app.register_error_handler(code, error_page)
+
+    # ------------------------------------------------------------------ #
+    # Database backups
+    # ------------------------------------------------------------------ #
+
+    backup_lock = threading.Lock()
+    backup_day = ""
+    backup_failed = False
+
+    def back_up() -> None:
+        """Once a day: at startup, then on the first request of a new day."""
+        nonlocal backup_day, backup_failed
+        with backup_lock:
+            day = today()
+            if day == backup_day:
+                return
+            backup_day = day
+            try:
+                backup.run(db_path, date.fromisoformat(day))
+                backup_failed = False
+            except Exception:  # noqa: BLE001 - the app keeps working without a copy
+                logging.getLogger(__name__).exception("Database backup failed")
+                backup_failed = True
+
+    back_up()
+    app.before_request(back_up)
 
     # ------------------------------------------------------------------ #
     # Parent PIN gate
@@ -484,6 +511,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         max_points = max((s.points_total for s in summaries), default=0.0) or 1.0
         return render_template(
             "parent.html",
+            backup_failed=backup_failed,
             drafts=drafts,
             books=books,
             counts=counts,

@@ -54,6 +54,16 @@ Readback generates original questions. It never copies proprietary quiz content.
   child's choice is stored, in `shelf_decorations`.
 - Route: `POST /reader/<id>/shelf`.
 
+## Database backups (unreleased)
+
+- `backup.py`, run at startup and on the first request of a new day: copies the
+  database with SQLite's backup API to `backup/daily/<name>-YYYY-MM-DD.db` (last
+  5) and `backup/weekly/<name>-YYYY-Www.db` (last 4) beside it, through a
+  temporary file and rename. A copy that fails `PRAGMA quick_check` is discarded.
+- Only files matching that naming are deleted. New covers and pictures are
+  copied to `backup/` and never deleted there.
+- A failure is logged and shown on `/parent`; the app keeps working.
+
 ## Stack
 
 - Python 3.10+
@@ -83,6 +93,7 @@ src/readback/
   books.py             # CSV import, AR catalog upsert, listing, ISBN enrichment
   importers/           # base.py + one module per book site
   files.py             # cover and picture files
+  backup.py            # daily and weekly database copies
   diary.py             # levels, notes, entries, bonus, finish dates, re-reads
   badges.py            # badge catalog and the counters behind it
   arbookfind.py        # optional BookFind lookup (search + detail parsing)

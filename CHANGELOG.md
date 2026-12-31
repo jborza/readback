@@ -7,6 +7,8 @@ project uses semantic versioning.
 
 ### Added
 
+- **Database backups** in `backup/` beside the database: the last 5 days and
+  4 weeks, plus covers and pictures.
 - **Lock button** in the parent area when a PIN is set.
 - **Bookshelf** on the reader page: covers with a smiley or stars, drawn covers
   for books without one, and some books spine-out.

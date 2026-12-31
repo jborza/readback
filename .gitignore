@@ -17,4 +17,5 @@ readback.db-*
 # Readback files kept beside the database, and saved shop pages
 covers/
 pictures/
+backup/
 examples/*.htm

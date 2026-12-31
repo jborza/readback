@@ -229,8 +229,33 @@ entry earns a bonus, which the parent can change, turn off or take back. There
 are no child logins: anyone using the app can open a sibling's diary.
 
 Covers and pictures are stored in `covers/` and `pictures/` beside the database.
-**Back them up with it.** Night, morning and date badges use the machine's local
+Readback's backups include them (see
+[Backups](#backups)). Night, morning and date badges use the machine's local
 time, so set `TZ` in Docker (for example `-e TZ=Europe/Bratislava`).
+
+## Backups
+
+Readback copies the database into `backup/` beside it, at startup and on the
+first request of a new day: `backup/daily/` keeps the last 5 days,
+`backup/weekly/` the last 4 weeks. New covers and pictures are copied to
+`backup/covers/` and `backup/pictures/` and never deleted there. A failed backup
+is logged and shown in the parent area.
+
+To restore (names below are for the default `readback.db`):
+
+1. Stop Readback.
+2. If `readback.db-journal`, `readback.db-wal` or `readback.db-shm` exist, move
+   them away.
+3. Copy the chosen file from `backup/daily/` or `backup/weekly/` over
+   `readback.db`.
+4. Copy the files in `backup/covers/` and `backup/pictures/` back into `covers/`
+   and `pictures/`.
+5. Start Readback.
+
+With Docker, all of this is inside the `/data` volume.
+
+`backup/` is on the same disk, so it protects against mistakes and a damaged
+file, not against a broken disk. Copy it elsewhere from time to time.
 
 ## Rewards and reports
 
@@ -283,8 +308,8 @@ Starting the app (or running `readback init-db`) migrates an existing database
 in place: it adds the AR catalog columns, the rewards tables, and rebuilds
 `attempts` so a book can be finished without a quiz. Answers and ledger rows are
 copied across; `tests/test_migration.py` proves it against a real 0.1.0 schema.
-Back up the SQLite file first if the log matters to you — that is still the
-cheapest backup there is.
+Copy the SQLite file first if the log matters to you: the automatic backup is
+made after the migration.
 
 ## Privacy
 
